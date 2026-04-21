@@ -1691,7 +1691,6 @@
 
                 const lineGeometry = new THREE.BufferGeometry();
                 this.aimingLine = new THREE.Line(lineGeometry, lineMaterial);
-                this.aimingLine.computeLineDistances();
                 this.scene.add(this.aimingLine);
             }
 

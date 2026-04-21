@@ -33,6 +33,16 @@
             left: 0;
             z-index: 1;
         }
+
+        #game-ui {
+            position: relative;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #game-ui > * {
+            pointer-events: auto;
+        }
         
         .glass-effect {
             background: rgba(255, 255, 255, 0.1);
@@ -1245,6 +1255,14 @@
                 this.firstContactMade = false;
                 this.scores = { 1: 0, 2: 0 };
 
+                this.shootingStartPos = new Vector3();
+                this.shootingDirection = new Vector3();
+                this.shootingProgress = 0;
+                this.shotParams = {
+                    velocity: new Vector3(),
+                    spin: new Vector3()
+                };
+
                 this.init();
                 this.setupEventListeners();
             }
@@ -2143,8 +2161,6 @@
                     velocity.y = Math.sin(angleRad) * shotPower * 0.35;
                 }
 
-                this.whiteBall.userData.velocity.copy(velocity);
-
                 const spinMultiplier = 15;
                 const spin = new Vector3(0, 0, 0);
 
@@ -2171,14 +2187,11 @@
                     spin.y += spinRad * 10;
                 }
 
-                this.whiteBall.userData.angularVelocity.copy(spin);
-                this.whiteBall.userData.isSliding = true;
-
-                this.cue.visible = false;
-
-                setTimeout(() => {
-                    this.state = GameState.BALLS_MOVING;
-                }, 150);
+                this.shotParams.velocity.copy(velocity);
+                this.shotParams.spin.copy(spin);
+                this.shootingDirection.copy(this.cueDirection);
+                this.shootingStartPos.copy(this.cue.position);
+                this.shootingProgress = 0;
             }
 
             updatePhysics(deltaTime) {
@@ -2447,14 +2460,56 @@
                 const deltaTime = currentTime - this.lastTime;
                 this.lastTime = currentTime;
 
+                if (this.state === GameState.SHOOTING) {
+                    this.updateShooting(deltaTime);
+                }
+
                 if (this.state !== GameState.MENU && 
                     this.state !== GameState.PAUSED &&
-                    this.state !== GameState.GAME_OVER) {
+                    this.state !== GameState.GAME_OVER &&
+                    this.state !== GameState.SHOOTING) {
                     this.updatePhysics(deltaTime);
                     this.updateCamera();
                 }
 
                 this.renderer.render(this.scene, this.camera);
+            }
+
+            updateShooting(deltaTime) {
+                if (!this.whiteBall || !this.cue) return;
+
+                const shootingSpeed = 20;
+                const ballRadius = GameConfig.ball.radius;
+                const cueLength = GameConfig.cue.length;
+                
+                const whiteBallPos = this.whiteBall.position.clone();
+
+                const movement = this.shootingDirection.clone().multiplyScalar(shootingSpeed * deltaTime);
+                this.cue.position.add(movement);
+                this.shootingProgress += shootingSpeed * deltaTime;
+
+                const cueCenterToWhiteBall = new Vector3()
+                    .subVectors(whiteBallPos, this.cue.position);
+                const distanceFromCenter = cueCenterToWhiteBall.length();
+                
+                const distanceFromTip = distanceFromCenter - (cueLength / 2);
+
+                if (distanceFromTip <= ballRadius + 0.005) {
+                    this.whiteBall.userData.velocity.copy(this.shotParams.velocity);
+                    this.whiteBall.userData.angularVelocity.copy(this.shotParams.spin);
+                    this.whiteBall.userData.isSliding = true;
+
+                    const followThroughDistance = 0.15;
+                    const followThrough = this.shootingDirection.clone()
+                        .multiplyScalar(followThroughDistance);
+                    this.cue.position.add(followThrough);
+
+                    setTimeout(() => {
+                        this.cue.visible = false;
+                    }, 100);
+
+                    this.state = GameState.BALLS_MOVING;
+                }
             }
 
             updateCamera() {

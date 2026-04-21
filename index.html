@@ -1603,10 +1603,10 @@
                 const numberGeometry = new THREE.PlaneGeometry(0.035, 0.035);
 
                 const numberMesh1 = new THREE.Mesh(numberGeometry, material);
-                numberMesh1.position.z = radius * 0.99;
+                numberMesh1.position.z = ball.userData.radius * 0.99;
 
                 const numberMesh2 = new THREE.Mesh(numberGeometry, material);
-                numberMesh2.position.z = -radius * 0.99;
+                numberMesh2.position.z = -ball.userData.radius * 0.99;
                 numberMesh2.rotation.y = Math.PI;
 
                 ball.add(numberMesh1);

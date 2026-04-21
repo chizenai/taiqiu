@@ -1350,57 +1350,81 @@
                 const cushionHeight = 0.04;
                 const cushionWidth = 0.025;
 
-                const createRailWithCushion = (length, isWidthwise) => {
-                    const railGroup = new THREE.Group();
-                    
-                    const railGeometry = new THREE.BoxGeometry(
-                        isWidthwise ? railThickness : length + railWidth * 2,
-                        railHeight,
-                        isWidthwise ? length : railThickness
-                    );
-                    const rail = new THREE.Mesh(railGeometry, railMaterial);
-                    rail.castShadow = true;
-                    rail.receiveShadow = true;
-                    railGroup.add(rail);
+                const halfLength = tableLength / 2;
+                const halfWidth = tableWidth / 2;
+                const railY = tableHeight + railHeight / 2;
 
-                    const cushionGeometry = new THREE.BoxGeometry(
-                        isWidthwise ? cushionWidth : length,
-                        cushionHeight,
-                        isWidthwise ? length : cushionWidth
-                    );
-                    const cushion = new THREE.Mesh(cushionGeometry, cushionMaterial);
-                    
-                    if (isWidthwise) {
-                        cushion.position.x = -(railThickness / 2 - cushionWidth / 2);
-                    } else {
-                        cushion.position.z = -(railThickness / 2 - cushionWidth / 2);
-                    }
-                    cushion.position.y = railHeight / 2 - cushionHeight / 2;
-                    cushion.castShadow = true;
-                    cushion.receiveShadow = true;
-                    railGroup.add(cushion);
+                const frontRailWood = new THREE.Mesh(
+                    new THREE.BoxGeometry(tableLength + railThickness * 2, railHeight, railThickness),
+                    railMaterial
+                );
+                frontRailWood.position.set(0, railY, halfWidth + railThickness / 2);
+                frontRailWood.castShadow = true;
+                frontRailWood.receiveShadow = true;
+                tableGroup.add(frontRailWood);
 
-                    return railGroup;
-                };
+                const frontRailCushion = new THREE.Mesh(
+                    new THREE.BoxGeometry(tableLength, cushionHeight, cushionWidth),
+                    cushionMaterial
+                );
+                frontRailCushion.position.set(0, tableHeight + cushionHeight / 2, halfWidth - cushionWidth / 2);
+                frontRailCushion.castShadow = true;
+                frontRailCushion.receiveShadow = true;
+                tableGroup.add(frontRailCushion);
 
-                const topRail = createRailWithCushion(tableLength, false);
-                topRail.position.set(0, tableHeight + railHeight / 2, tableWidth / 2 + railThickness / 2);
-                topRail.rotation.y = Math.PI;
-                tableGroup.add(topRail);
+                const backRailWood = new THREE.Mesh(
+                    new THREE.BoxGeometry(tableLength + railThickness * 2, railHeight, railThickness),
+                    railMaterial
+                );
+                backRailWood.position.set(0, railY, -halfWidth - railThickness / 2);
+                backRailWood.castShadow = true;
+                backRailWood.receiveShadow = true;
+                tableGroup.add(backRailWood);
 
-                const bottomRail = createRailWithCushion(tableLength, false);
-                bottomRail.position.set(0, tableHeight + railHeight / 2, -tableWidth / 2 - railThickness / 2);
-                tableGroup.add(bottomRail);
+                const backRailCushion = new THREE.Mesh(
+                    new THREE.BoxGeometry(tableLength, cushionHeight, cushionWidth),
+                    cushionMaterial
+                );
+                backRailCushion.position.set(0, tableHeight + cushionHeight / 2, -halfWidth + cushionWidth / 2);
+                backRailCushion.castShadow = true;
+                backRailCushion.receiveShadow = true;
+                tableGroup.add(backRailCushion);
 
-                const leftRail = createRailWithCushion(tableWidth, true);
-                leftRail.position.set(-tableLength / 2 - railThickness / 2, tableHeight + railHeight / 2, 0);
-                leftRail.rotation.y = Math.PI / 2;
-                tableGroup.add(leftRail);
+                const leftRailWood = new THREE.Mesh(
+                    new THREE.BoxGeometry(railThickness, railHeight, tableWidth),
+                    railMaterial
+                );
+                leftRailWood.position.set(-halfLength - railThickness / 2, railY, 0);
+                leftRailWood.castShadow = true;
+                leftRailWood.receiveShadow = true;
+                tableGroup.add(leftRailWood);
 
-                const rightRail = createRailWithCushion(tableWidth, true);
-                rightRail.position.set(tableLength / 2 + railThickness / 2, tableHeight + railHeight / 2, 0);
-                rightRail.rotation.y = -Math.PI / 2;
-                tableGroup.add(rightRail);
+                const leftRailCushion = new THREE.Mesh(
+                    new THREE.BoxGeometry(cushionWidth, cushionHeight, tableWidth),
+                    cushionMaterial
+                );
+                leftRailCushion.position.set(-halfLength + cushionWidth / 2, tableHeight + cushionHeight / 2, 0);
+                leftRailCushion.castShadow = true;
+                leftRailCushion.receiveShadow = true;
+                tableGroup.add(leftRailCushion);
+
+                const rightRailWood = new THREE.Mesh(
+                    new THREE.BoxGeometry(railThickness, railHeight, tableWidth),
+                    railMaterial
+                );
+                rightRailWood.position.set(halfLength + railThickness / 2, railY, 0);
+                rightRailWood.castShadow = true;
+                rightRailWood.receiveShadow = true;
+                tableGroup.add(rightRailWood);
+
+                const rightRailCushion = new THREE.Mesh(
+                    new THREE.BoxGeometry(cushionWidth, cushionHeight, tableWidth),
+                    cushionMaterial
+                );
+                rightRailCushion.position.set(halfLength - cushionWidth / 2, tableHeight + cushionHeight / 2, 0);
+                rightRailCushion.castShadow = true;
+                rightRailCushion.receiveShadow = true;
+                tableGroup.add(rightRailCushion);
 
                 const pocketRadius = GameConfig.table.pocketRadius;
                 const pocketMaterial = new THREE.MeshStandardMaterial({

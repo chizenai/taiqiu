@@ -198,8 +198,8 @@
             </div>
         </div>
         
-        <div id="game-ui" class="hidden">
-            <div id="cue-controls" class="absolute top-4 right-4 w-80 glass-effect p-4 fade-in">
+        <div id="game-ui" class="hidden absolute inset-0 z-10 pointer-events-none">
+            <div id="cue-controls" class="absolute top-4 right-4 w-80 glass-effect p-4 fade-in pointer-events-auto">
                 <h3 class="text-white font-bold text-lg mb-4 flex items-center">
                     <span class="mr-2">🎱</span> 杆法调整
                 </h3>
@@ -252,7 +252,7 @@
                 </div>
             </div>
             
-            <div id="info-bar" class="absolute top-4 left-4 right-88 glass-effect p-3 flex justify-between items-center fade-in">
+            <div id="info-bar" class="absolute top-4 left-4 right-88 glass-effect p-3 flex justify-between items-center fade-in pointer-events-auto">
                 <div class="flex items-center space-x-4">
                     <div class="flex items-center">
                         <span class="text-white mr-2">玩家1:</span>
@@ -283,7 +283,7 @@
                 </div>
             </div>
             
-            <div id="snooker-score" class="absolute top-20 left-4 glass-effect p-3 hidden">
+            <div id="snooker-score" class="absolute top-20 left-4 glass-effect p-3 hidden pointer-events-auto">
                 <div class="text-white text-sm mb-2">斯诺克得分</div>
                 <div class="flex space-x-4">
                     <div class="text-blue-400">
@@ -1601,12 +1601,13 @@
                 });
 
                 const numberGeometry = new THREE.PlaneGeometry(0.035, 0.035);
+                const ballRadius = ball.userData.radius;
 
                 const numberMesh1 = new THREE.Mesh(numberGeometry, material);
-                numberMesh1.position.z = radius * 0.99;
+                numberMesh1.position.z = ballRadius * 0.99;
 
                 const numberMesh2 = new THREE.Mesh(numberGeometry, material);
-                numberMesh2.position.z = -radius * 0.99;
+                numberMesh2.position.z = -ballRadius * 0.99;
                 numberMesh2.rotation.y = Math.PI;
 
                 ball.add(numberMesh1);
@@ -2372,6 +2373,7 @@
 
             gameTypeBtns.forEach(btn => {
                 btn.addEventListener('click', function(e) {
+                    e.preventDefault();
                     e.stopPropagation();
                     
                     gameTypeBtns.forEach(b => {
@@ -2389,22 +2391,28 @@
 
             if (startBtn) {
                 startBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
                     e.stopPropagation();
                     
                     if (selectedGameTypeGlobal) {
-                        const startScreen = document.getElementById('start-screen');
-                        const gameUI = document.getElementById('game-ui');
-                        
-                        if (startScreen) {
-                            startScreen.classList.add('hidden');
+                        try {
+                            const startScreen = document.getElementById('start-screen');
+                            const gameUI = document.getElementById('game-ui');
+                            
+                            if (startScreen) {
+                                startScreen.classList.add('hidden');
+                            }
+                            if (gameUI) {
+                                gameUI.classList.remove('hidden');
+                            }
+                            
+                            gameInstance = new BilliardsGame();
+                            gameInstance.selectedGameType = selectedGameTypeGlobal;
+                            gameInstance.startGame();
+                        } catch (error) {
+                            console.error('启动游戏时出错:', error);
+                            alert('游戏启动出错: ' + error.message);
                         }
-                        if (gameUI) {
-                            gameUI.classList.remove('hidden');
-                        }
-                        
-                        gameInstance = new BilliardsGame();
-                        gameInstance.selectedGameType = selectedGameTypeGlobal;
-                        gameInstance.startGame();
                     } else {
                         alert('请先选择游戏类型！');
                     }
@@ -2413,7 +2421,11 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            initStartScreen();
+            try {
+                initStartScreen();
+            } catch (error) {
+                console.error('初始化失败:', error);
+            }
         });
     </script>
 </body>

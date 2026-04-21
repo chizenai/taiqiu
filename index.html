@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D台球游戏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .slider-custom {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #4CAF50, #2196F3);
+            outline: none;
+            opacity: 0.9;
+            transition: opacity 0.2s;
+        }
+        
+        .slider-custom::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .slider-custom::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .game-type-btn {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-type-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .game-type-btn:hover::before {
+            left: 100%;
+        }
+        
+        .game-type-btn.active {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border-color: #388E3C;
+        }
+    </style>
+</head>
+<body class="bg-gray-900">
+    <!-- 游戏容器 -->
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <!-- 开始界面 -->
+        <div id="start-screen" class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900 z-50">
+            <div class="glass-effect p-8 max-w-2xl w-full mx-4 fade-in">
+                <h1 class="text-5xl font-bold text-white text-center mb-8 bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-blue-500">
+                    🎱 3D台球游戏
+                </h1>
+                
+                <div class="mb-8">
+                    <h2 class="text-2xl font-semibold text-white mb-4 text-center">选择游戏类型</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <button class="game-type-btn glass-effect text-white py-4 px-6 rounded-lg font-medium text-lg" data-game-type="8ball">
+                            <div class="mb-2">🎱</div>
+                            <div>中式八球</div>
+                            <div class="text-sm text-gray-300 mt-1">16球标准规则</div>
+                        </button>
+                        <button class="game-type-btn glass-effect text-white py-4 px-6 rounded-lg font-medium text-lg" data-game-type="9ball">
+                            <div class="mb-2">9️⃣</div>
+                            <div>中式九球</div>
+                            <div class="text-sm text-gray-300 mt-1">按顺序击球</div>
+                        </button>
+                        <button class="game-type-btn glass-effect text-white py-4 px-6 rounded-lg font-medium text-lg" data-game-type="snooker">
+                            <div class="mb-2">🔴</div>
+                            <div>斯诺克</div>
+                            <div class="text-sm text-gray-300 mt-1">22球复杂规则</div>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="text-center">
+                    <button id="start-game-btn" class="btn-hover bg-gradient-to-r from-green-500 to-blue-500 text-white py-4 px-12 rounded-xl font-bold text-xl shadow-lg" disabled>
+                        开始游戏
+                    </button>
+                </div>
+                
+                <div class="mt-8 text-gray-400 text-sm text-center">
+                    <p>操作提示：按住 Ctrl 键，前后推拉鼠标模仿拉杆出杆</p>
+                    <p>调整右上角杆法设置可控制击球效果</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 游戏界面 -->
+        <div id="game-ui" class="hidden">
+            <!-- 右上角杆法调整面板 -->
+            <div id="cue-controls" class="absolute top-4 right-4 w-80 glass-effect p-4 fade-in">
+                <h3 class="text-white font-bold text-lg mb-4 flex items-center">
+                    <span class="mr-2">🎱</span> 杆法调整
+                </h3>
+                
+                <!-- 击球力量 -->
+                <div class="mb-4">
+                    <label class="text-white text-sm mb-2 block flex justify-between">
+                        <span>击球力量</span>
+                        <span id="power-value" class="text-green-400">50%</span>
+                    </label>
+                    <input type="range" id="power-slider" class="slider-custom w-full" min="10" max="100" value="50">
+                </div>
+                
+                <!-- 击球角度 -->
+                <div class="mb-4">
+                    <label class="text-white text-sm mb-2 block flex justify-between">
+                        <span>击球角度</span>
+                        <span id="angle-value" class="text-blue-400">0°</span>
+                    </label>
+                    <input type="range" id="angle-slider" class="slider-custom w-full" min="-60" max="60" value="0">
+                </div>
+                
+                <!-- 旋转效果 -->
+                <div class="mb-4">
+                    <label class="text-white text-sm mb-2 block flex justify-between">
+                        <span>左右旋转</span>
+                        <span id="spin-value" class="text-purple-400">0°</span>
+                    </label>
+                    <input type="range" id="spin-slider" class="slider-custom w-full" min="-90" max="90" value="0">
+                </div>
+                
+                <!-- 击球点位置 -->
+                <div class="mb-4">
+                    <label class="text-white text-sm mb-2 block">击球点位置</label>
+                    <div class="relative w-32 h-32 mx-auto border-2 border-white rounded-full bg-black bg-opacity-50">
+                        <div id="hit-point" class="absolute w-4 h-4 bg-red-500 rounded-full transform -translate-x-1/2 -translate-y-1/2 cursor-pointer" style="left: 50%; top: 50%;"></div>
+                    </div>
+                    <p class="text-gray-400 text-xs text-center mt-1">点击选择击球点</p>
+                </div>
+                
+                <!-- 预设杆法 -->
+                <div class="mt-4">
+                    <label class="text-white text-sm mb-2 block">预设杆法</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="center">
+                            中杆
+                        </button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="high">
+                            高杆
+                        </button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="low">
+                            低杆
+                        </button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="left">
+                            左塞
+                        </button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="right">
+                            右塞
+                        </button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="stop">
+                            定杆
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 顶部信息栏 -->
+            <div id="info-bar" class="absolute top-4 left-4 right-88 glass-effect p-3 flex justify-between items-center fade-in">
+                <div class="flex items-center">
+                    <span class="text-white mr-3">当前玩家:</span>
+                    <span id="current-player" class="font-bold text-green-400">玩家1</span>
+                </div>
+                
+                <div class="flex items-center">
+                    <span class="text-white mr-3">游戏类型:</span>
+                    <span id="game-type-display" class="font-bold text-blue-400">中式八球</span>
+                </div>
+                
+                <div class="flex items-center">
+                    <button id="pause-btn" class="btn-hover glass-effect text-white py-1 px-3 rounded mr-2">
+                        暂停
+                    </button>
+                    <button id="restart-btn" class="btn-hover glass-effect text-white py-1 px-3 rounded">
+                        重新开始
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 左下角操作提示 -->
+            <div id="controls-hint" class="absolute bottom-4 left-4 glass-effect p-3 text-sm text-gray-300 fade-in">
+                <div class="mb-1">操作提示:</div>
+                <div>• 移动鼠标瞄准目标球</div>
+                <div>• 按住 <kbd class="bg-gray-700 px-1 rounded">Ctrl</kbd> 前后推拉鼠标拉杆</div>
+                <div>• 松开 <kbd class="bg-gray-700 px-1 rounded">Ctrl</kbd> 或拉杆到最大位置出杆</div>
+            </div>
+            
+            <!-- 中心消息显示 -->
+            <div id="message-display" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center hidden">
+                <div class="glass-effect py-6 px-12 rounded-xl">
+                    <h2 id="message-title" class="text-3xl font-bold text-white mb-2"></h2>
+                    <p id="message-text" class="text-gray-300"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态管理
+        const GameState = {
+            MENU: 'menu',
+            AIMING: 'aiming',
+            PULLING: 'pulling',
+            SHOOTING: 'shooting',
+            BALLS_MOVING: 'balls_moving',
+            RULE_CHECKING: 'rule_checking',
+            GAME_OVER: 'game_over',
+            PAUSED: 'paused'
+        };
+
+        // 游戏配置
+        const GameConfig = {
+            // 台球桌参数
+            table: {
+                length: 2.84, // 标准中式八球桌长度（米）
+                width: 1.55,  // 标准中式八球桌宽度（米）
+                height: 0.85, // 球桌高度（米）
+                pocketRadius: 0.08, // 袋口半径
+                railWidth: 0.05,    // 库边宽度
+                clothColor: 0x1a5c3a, // 台呢颜色
+                woodColor: 0x5a3d2b,  // 木质边框颜色
+                pocketColor: 0x111111  // 袋口颜色
+            },
+            
+            // 球参数
+            ball: {
+                radius: 0.0285, // 标准台球半径（米）
+                mass: 0.17,      // 标准台球质量（千克）
+                restitution: 0.9, // 弹性系数
+                friction: 0.3,    // 摩擦系数
+                rollingResistance: 0.02, // 滚动阻力
+                spinDecay: 0.95   // 旋转衰减
+            },
+            
+            // 球杆参数
+            cue: {
+                length: 1.5,    // 球杆长度（米）
+                tipRadius: 0.006, // 杆头半径
+                color: 0x8B4513,  // 球杆颜色
+                maxPullDistance: 0.5, // 最大拉杆距离（米）
+                pullSpeed: 0.002,   // 拉杆速度系数
+                shotPowerMultiplier: 15 // 击球力量系数
+            },
+            
+            // 物理参数
+            physics: {
+                gravity: 9.81,      // 重力加速度
+                timestep: 1/60,     // 物理时间步长
+                maxVelocity: 30,    // 最大速度（米/秒）
+                velocityThreshold: 0.01, // 静止阈值
+                maxSubSteps: 10     // 最大子步数
+            },
+            
+            // 视觉参数
+            visuals: {
+                ballReflection: 0.3,    // 球的反射率
+                ballShininess: 30,      // 球的光泽度
+                tableLightIntensity: 1.5, // 桌面灯光强度
+                ambientLightIntensity: 0.4 // 环境光强度
+            }
+        };
+
+        // 游戏规则配置
+        const GameRules = {
+            '8ball': {
+                name: '中式八球',
+                balls: {
+                    total: 16,
+                    white: 0,
+                    solids: [1, 2, 3, 4, 5, 6, 7],
+                    stripes: [9, 10, 11, 12, 13, 14, 15],
+                    eightBall: 8
+                },
+                rack: {
+                    positions: [
+                        {row: 0, col: 0},
+                        {row: 1, col: -1}, {row: 1, col: 1},
+                        {row: 2, col: -2}, {row: 2, col: 0}, {row: 2, col: 2},
+                        {row: 3, col: -3}, {row: 3, col: -1}, {row: 3, col: 1}, {row: 3, col: 3},
+                        {row: 4, col: -4}, {row: 4, col: -2}, {row: 4, col: 0}, {row: 4, col: 2}, {row: 4, col: 4}
+                    ],
+                    spacing: 0.057 // 球与球之间的间距
+                },
+                rules: {
+                    mustHitLowestNumberFirst: false,
+                    mustCallPocket: true,
+                    eightBallMustBeLast: true,
+                    foulOnEightBallLoss: true,
+                    ballInHandAfterFoul: true,
+                    breakMustPocketOrDriveFourBalls: true
+                }
+            },
+            
+            '9ball': {
+                name: '中式九球',
+                balls: {
+                    total: 10,
+                    white: 0,
+                    objectBalls: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+                    nineBall: 9
+                },
+                rack: {
+                    positions: [
+                        {row: 0, col: 0},
+                        {row: 1, col: -1}, {row: 1, col: 1},
+                        {row: 2, col: -2}, {row: 2, col: 0}, {row: 2, col: 2},
+                        {row: 3, col: -1}, {row: 3, col: 1},
+                        {row: 4, col: 0}
+                    ],
+                    spacing: 0.057
+                },
+                rules: {
+                    mustHitLowestNumberFirst: true,
+                    nineBallCanBePocketedEarly: true,
+                    ballInHandAfterFoul: true,
+                    pushOutAllowed: true
+                }
+            },
+            
+            'snooker': {
+                name: '斯诺克',
+                balls: {
+                    total: 22,
+                    white: 0,
+                    reds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                    colors: {
+                        yellow: 16,
+                        green: 17,
+                        brown: 18,
+                        blue: 19,
+                        pink: 20,
+                        black: 21
+                    }
+                },
+                rack: {
+                    redPositions: [],
+                    colorPositions: {
+                        yellow: {x: -1.0, z: 0},
+                        green: {x: 1.0, z: 0},
+                        brown: {x: 0, z: 0},
+                        blue: {x: 0, z: -0.8},
+                        pink: {x: 0, z: -1.7},
+                        black: {x: 0, z: -2.4}
+                    }
+                },
+                rules: {
+                    redThenColorAlternation: true,
+                    colorsReturnAfterPocketed: true,
+                    colorsMustBePocketedInOrder: true,
+                    ballInHandAfterFoul: true,
+                    freeBallRule: true,
+                    reRackAllowed: true
+                }
+            }
+        };
+
+        // 球的颜色配置
+        const BallColors = {
+            0: 0xffffff,   // 白球
+            1: 0xffd700,   // 黄球
+            2: 0x0000ff,   // 蓝球
+            3: 0xff0000,   // 红球
+            4: 0x800080,   // 紫球
+            5: 0xff8c00,   // 橙球
+            6: 0x006400,   // 绿球
+            7: 0x8b0000,   // 深红球
+            8: 0x000000,   // 黑球
+            9: 0xffff00,   // 黄条纹
+            10: 0x0000cd,  // 蓝条纹
+            11: 0xff4500,  // 红条纹
+            12: 0x8a2be2,  // 紫条纹
+            13: 0xffa500,  // 橙条纹
+            14: 0x228b22,  // 绿条纹
+            15: 0xb22222,  // 深红条纹
+            16: 0xffff00,  // 斯诺克黄球
+            17: 0x00ff00,  // 斯诺克绿球
+            18: 0x8b4513,  // 斯诺克棕球
+            19: 0x0000ff,  // 斯诺克蓝球
+            20: 0xff69b4,  // 斯诺克粉球
+            21: 0x000000   // 斯诺克黑球
+        };
+
+        // 主游戏类
+        class BilliardsGame {
+            constructor() {
+                this.state = GameState.MENU;
+                this.selectedGameType = null;
+                this.currentPlayer = 1;
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.table = null;
+                this.cue = null;
+                this.balls = [];
+                this.ballsMoving = false;
+                this.isPulling = false;
+                this.pullStartY = 0;
+                this.pullDistance = 0;
+                this.power = 50;
+                this.angle = 0;
+                this.spin = 0;
+                this.hitPointX = 0;
+                this.hitPointY = 0;
+                this.cuePosition = new THREE.Vector3();
+                this.cueDirection = new THREE.Vector3();
+                this.whiteBall = null;
+                this.aimingTarget = null;
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.clock = new THREE.Clock();
+                this.lastTime = 0;
+                
+                this.init();
+                this.setupEventListeners();
+            }
+            
+            init() {
+                this.setupThreeJS();
+                this.setupLights();
+                this.setupCamera();
+                this.animate();
+            }
+            
+            setupThreeJS() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x1a1a2e);
+                
+                const canvas = document.getElementById('game-canvas');
+                this.renderer = new THREE.WebGLRenderer({ 
+                    canvas, 
+                    antialias: true,
+                    alpha: true
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(window.devicePixelRatio);
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.0;
+            }
+            
+            setupLights() {
+                const ambientLight = new THREE.AmbientLight(
+                    0xffffff, 
+                    GameConfig.visuals.ambientLightIntensity
+                );
+                this.scene.add(ambientLight);
+                
+                const tableLight = new THREE.DirectionalLight(
+                    0xffffff, 
+                    GameConfig.visuals.tableLightIntensity
+                );
+                tableLight.position.set(0, 5, 0);
+                tableLight.castShadow = true;
+                tableLight.shadow.mapSize.width = 2048;
+                tableLight.shadow.mapSize.height = 2048;
+                tableLight.shadow.camera.near = 0.5;
+                tableLight.shadow.camera.far = 50;
+                tableLight.shadow.camera.left = -3;
+                tableLight.shadow.camera.right = 3;
+                tableLight.shadow.camera.top = 3;
+                tableLight.shadow.camera.bottom = -3;
+                this.scene.add(tableLight);
+                
+                const fillLight = new THREE.DirectionalLight(0x87CEEB, 0.3);
+                fillLight.position.set(-3, 2, -3);
+                this.scene.add(fillLight);
+                
+                const rimLight = new THREE.DirectionalLight(0xffa500, 0.2);
+                rimLight.position.set(3, 2, 3);
+                this.scene.add(rimLight);
+            }
+            
+            setupCamera() {
+                const aspect = window.innerWidth / window.innerHeight;
+                this.camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 100);
+                this.camera.position.set(0, 3, 4);
+                this.camera.lookAt(0, 0, 0);
+            }
+            
+            createTable() {
+                const tableGroup = new THREE.Group();
+                
+                const tableLength = GameConfig.table.length;
+                const tableWidth = GameConfig.table.width;
+                const tableHeight = GameConfig.table.height;
+                const railWidth = GameConfig.table.railWidth;
+                
+                const clothGeometry = new THREE.PlaneGeometry(
+                    tableLength, 
+                    tableWidth
+                );
+                const clothMaterial = new THREE.MeshStandardMaterial({
+                    color: GameConfig.table.clothColor,
+                    roughness: 0.8,
+                    metalness: 0.1
+                });
+                const cloth = new THREE.Mesh(clothGeometry, clothMaterial);
+                cloth.rotation.x = -Math.PI / 2;
+                cloth.position.y = tableHeight;
+                cloth.receiveShadow = true;
+                tableGroup.add(cloth);
+                
+                const railMaterial = new THREE.MeshStandardMaterial({
+                    color: GameConfig.table.woodColor,
+                    roughness: 0.7,
+                    metalness: 0.1
+                });
+                
+                const railThickness = 0.1;
+                const railHeight = 0.08;
+                
+                const topRail = new THREE.Mesh(
+                    new THREE.BoxGeometry(
+                        tableLength + railWidth * 2, 
+                        railWidth, 
+                        railHeight
+                    ),
+                    railMaterial
+                );
+                topRail.position.set(0, tableWidth / 2 + railWidth / 2, tableHeight + railHeight / 2);
+                topRail.rotation.x = Math.PI / 2;
+                topRail.castShadow = true;
+                topRail.receiveShadow = true;
+                tableGroup.add(topRail);
+                
+                const bottomRail = topRail.clone();
+                bottomRail.position.set(0, -tableWidth / 2 - railWidth / 2, tableHeight + railHeight / 2);
+                tableGroup.add(bottomRail);
+                
+                const leftRail = new THREE.Mesh(
+                    new THREE.BoxGeometry(
+                        railWidth, 
+                        tableWidth, 
+                        railHeight
+                    ),
+                    railMaterial
+                );
+                leftRail.position.set(-tableLength / 2 - railWidth / 2, 0, tableHeight + railHeight / 2);
+                leftRail.rotation.x = Math.PI / 2;
+                leftRail.castShadow = true;
+                leftRail.receiveShadow = true;
+                tableGroup.add(leftRail);
+                
+                const rightRail = leftRail.clone();
+                rightRail.position.set(tableLength / 2 + railWidth / 2, 0, tableHeight + railHeight / 2);
+                tableGroup.add(rightRail);
+                
+                const pocketRadius = GameConfig.table.pocketRadius;
+                const pocketMaterial = new THREE.MeshStandardMaterial({
+                    color: GameConfig.table.pocketColor,
+                    roughness: 0.3,
+                    metalness: 0.8
+                });
+                
+                const pocketPositions = [
+                    {x: -tableLength / 2, y: -tableWidth / 2},
+                    {x: tableLength / 2, y: -tableWidth / 2},
+                    {x: -tableLength / 2, y: tableWidth / 2},
+                    {x: tableLength / 2, y: tableWidth / 2},
+                    {x: 0, y: -tableWidth / 2},
+                    {x: 0, y: tableWidth / 2}
+                ];
+                
+                pocketPositions.forEach(pos => {
+                    const pocketGeometry = new THREE.CylinderGeometry(
+                        pocketRadius, 
+                        pocketRadius * 0.8, 
+                        0.1, 
+                        16
+                    );
+                    const pocket = new THREE.Mesh(pocketGeometry, pocketMaterial);
+                    pocket.position.set(pos.x, tableHeight - 0.05, pos.y);
+                    pocket.rotation.x = Math.PI / 2;
+                    tableGroup.add(pocket);
+                });
+                
+                const legMaterial = new THREE.MeshStandardMaterial({
+                    color: GameConfig.table.woodColor,
+                    roughness: 0.7,
+                    metalness: 0.1
+                });
+                
+                const legPositions = [
+                    {x: -tableLength / 2 + railWidth, y: -tableWidth / 2 + railWidth},
+                    {x: tableLength / 2 - railWidth, y: -tableWidth / 2 + railWidth},
+                    {x: -tableLength / 2 + railWidth, y: tableWidth / 2 - railWidth},
+                    {x: tableLength / 2 - railWidth, y: tableWidth / 2 - railWidth}
+                ];
+                
+                legPositions.forEach(pos => {
+                    const legGeometry = new THREE.BoxGeometry(0.1, 0.1, tableHeight);
+                    const leg = new THREE.Mesh(legGeometry, legMaterial);
+                    leg.position.set(pos.x, tableHeight / 2, pos.y);
+                    leg.castShadow = true;
+                    leg.receiveShadow = true;
+                    tableGroup.add(leg);
+                });
+                
+                this.table = tableGroup;
+                this.scene.add(tableGroup);
+            }
+            
+            createBalls(gameType) {
+                this.balls = [];
+                const rules = GameRules[gameType];
+                const ballRadius = GameConfig.ball.radius;
+                const tableHeight = GameConfig.table.height;
+                
+                if (gameType === '8ball') {
+                    this.create8BallRack(rules, ballRadius, tableHeight);
+                } else if (gameType === '9ball') {
+                    this.create9BallRack(rules, ballRadius, tableHeight);
+                } else if (gameType === 'snooker') {
+                    this.createSnookerRack(rules, ballRadius, tableHeight);
+                }
+                
+                const whiteBall = this.createBall(0, -GameConfig.table.length / 4, 0, tableHeight + ballRadius);
+                this.whiteBall = whiteBall;
+                this.balls.push(whiteBall);
+            }
+            
+            create8BallRack(rules, ballRadius, tableHeight) {
+                const rack = rules.rack;
+                const startX = GameConfig.table.length / 4;
+                const spacing = rack.spacing;
+                
+                const ballOrder = [1, 2, 3, 8, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15];
+                
+                rack.positions.forEach((pos, index) => {
+                    if (index < ballOrder.length) {
+                        const x = startX + pos.row * spacing;
+                        const y = pos.col * (spacing * Math.sqrt(3) / 2);
+                        const ball = this.createBall(
+                            ballOrder[index], 
+                            x, 
+                            y, 
+                            tableHeight + ballRadius
+                        );
+                        this.balls.push(ball);
+                    }
+                });
+            }
+            
+            create9BallRack(rules, ballRadius, tableHeight) {
+                const rack = rules.rack;
+                const startX = GameConfig.table.length / 4;
+                const spacing = rack.spacing;
+                
+                const ballOrder = [1, 2, 3, 9, 4, 5, 6, 7, 8];
+                
+                rack.positions.forEach((pos, index) => {
+                    if (index < ballOrder.length) {
+                        const x = startX + pos.row * spacing;
+                        const y = pos.col * (spacing * Math.sqrt(3) / 2);
+                        const ball = this.createBall(
+                            ballOrder[index], 
+                            x, 
+                            y, 
+                            tableHeight + ballRadius
+                        );
+                        this.balls.push(ball);
+                    }
+                });
+            }
+            
+            createSnookerRack(rules, ballRadius, tableHeight) {
+                const redStartX = GameConfig.table.length / 4;
+                const spacing = 0.057;
+                
+                for (let row = 0; row < 5; row++) {
+                    for (let col = -row; col <= row; col += 2) {
+                        const x = redStartX + row * spacing;
+                        const y = col * (spacing * Math.sqrt(3) / 2);
+                        const ballNumber = row * 3 + (col + row) / 2 + 1;
+                        if (ballNumber <= 15) {
+                            const ball = this.createBall(
+                                ballNumber, 
+                                x, 
+                                y, 
+                                tableHeight + ballRadius
+                            );
+                            this.balls.push(ball);
+                        }
+                    }
+                }
+                
+                const colorPositions = rules.rack.colorPositions;
+                const colorBalls = rules.balls.colors;
+                
+                Object.entries(colorBalls).forEach(([colorName, ballNumber]) => {
+                    const pos = colorPositions[colorName];
+                    if (pos) {
+                        const ball = this.createBall(
+                            ballNumber, 
+                            pos.x, 
+                            pos.z, 
+                            tableHeight + ballRadius
+                        );
+                        this.balls.push(ball);
+                    }
+                });
+            }
+            
+            createBall(number, x, y, z) {
+                const radius = GameConfig.ball.radius;
+                const geometry = new THREE.SphereGeometry(radius, 64, 64);
+                
+                const color = BallColors[number] || 0xffffff;
+                const material = new THREE.MeshPhysicalMaterial({
+                    color: color,
+                    roughness: 0.1,
+                    metalness: 0.1,
+                    clearcoat: 0.8,
+                    clearcoatRoughness: 0.2,
+                    reflectivity: GameConfig.visuals.ballReflection,
+                    shininess: GameConfig.visuals.ballShininess
+                });
+                
+                const ball = new THREE.Mesh(geometry, material);
+                ball.position.set(x, z, y);
+                ball.castShadow = true;
+                ball.receiveShadow = true;
+                
+                ball.userData = {
+                    number: number,
+                    velocity: new THREE.Vector3(),
+                    angularVelocity: new THREE.Vector3(),
+                    isPocketed: false,
+                    isWhite: number === 0,
+                    isRed: number >= 1 && number <= 15,
+                    isColor: number >= 16,
+                    mass: GameConfig.ball.mass,
+                    radius: radius
+                };
+                
+                if (number > 0 && number <= 15) {
+                    this.addBallNumber(ball, number);
+                }
+                
+                this.scene.add(ball);
+                return ball;
+            }
+            
+            addBallNumber(ball, number) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 128;
+                canvas.height = 128;
+                const context = canvas.getContext('2d');
+                
+                context.fillStyle = number <= 8 ? '#ffffff' : '#000000';
+                context.beginPath();
+                context.arc(64, 64, 40, 0, Math.PI * 2);
+                context.fill();
+                
+                context.fillStyle = number <= 8 ? '#000000' : '#ffffff';
+                context.font = 'bold 40px Arial';
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillText(number.toString(), 64, 64);
+                
+                const texture = new THREE.CanvasTexture(canvas);
+                const material = new THREE.MeshBasicMaterial({
+                    map: texture,
+                    transparent: true
+                });
+                
+                const numberGeometry = new THREE.PlaneGeometry(0.03, 0.03);
+                
+                const numberMesh1 = new THREE.Mesh(numberGeometry, material);
+                numberMesh1.position.z = GameConfig.ball.radius * 0.99;
+                
+                const numberMesh2 = new THREE.Mesh(numberGeometry, material);
+                numberMesh2.position.z = -GameConfig.ball.radius * 0.99;
+                numberMesh2.rotation.y = Math.PI;
+                
+                ball.add(numberMesh1);
+                ball.add(numberMesh2);
+            }
+            
+            createCue() {
+                const cueGroup = new THREE.Group();
+                
+                const cueLength = GameConfig.cue.length;
+                const tipRadius = GameConfig.cue.tipRadius;
+                const buttRadius = tipRadius * 2.5;
+                
+                const cueGeometry = new THREE.CylinderGeometry(
+                    buttRadius, 
+                    tipRadius, 
+                    cueLength, 
+                    32
+                );
+                
+                const cueMaterial = new THREE.MeshStandardMaterial({
+                    color: GameConfig.cue.color,
+                    roughness: 0.6,
+                    metalness: 0.1
+                });
+                
+                const cueMesh = new THREE.Mesh(cueGeometry, cueMaterial);
+                cueMesh.rotation.z = Math.PI / 2;
+                cueMesh.position.x = cueLength / 2;
+                cueMesh.castShadow = true;
+                cueMesh.receiveShadow = true;
+                cueGroup.add(cueMesh);
+                
+                const tipGeometry = new THREE.CylinderGeometry(
+                    tipRadius * 0.8, 
+                    tipRadius, 
+                    0.02, 
+                    32
+                );
+                const tipMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x111111,
+                    roughness: 0.9
+                });
+                const tipMesh = new THREE.Mesh(tipGeometry, tipMaterial);
+                tipMesh.rotation.z = Math.PI / 2;
+                tipMesh.position.x = cueLength - 0.01;
+                cueGroup.add(tipMesh);
+                
+                this.cue = cueGroup;
+                this.scene.add(cueGroup);
+            }
+            
+            setupEventListeners() {
+                window.addEventListener('resize', () => this.onWindowResize());
+                document.addEventListener('mousemove', (e) => this.onMouseMove(e));
+                document.addEventListener('keydown', (e) => this.onKeyDown(e));
+                document.addEventListener('keyup', (e) => this.onKeyUp(e));
+                
+                document.querySelectorAll('.game-type-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.game-type-btn').forEach(b => {
+                            b.classList.remove('active');
+                        });
+                        btn.classList.add('active');
+                        this.selectedGameType = btn.dataset.gameType;
+                        document.getElementById('start-game-btn').disabled = false;
+                    });
+                });
+                
+                document.getElementById('start-game-btn').addEventListener('click', () => {
+                    this.startGame();
+                });
+                
+                document.getElementById('power-slider').addEventListener('input', (e) => {
+                    this.power = parseInt(e.target.value);
+                    document.getElementById('power-value').textContent = `${this.power}%`;
+                });
+                
+                document.getElementById('angle-slider').addEventListener('input', (e) => {
+                    this.angle = parseInt(e.target.value);
+                    document.getElementById('angle-value').textContent = `${this.angle}°`;
+                });
+                
+                document.getElementById('spin-slider').addEventListener('input', (e) => {
+                    this.spin = parseInt(e.target.value);
+                    document.getElementById('spin-value').textContent = `${this.spin}°`;
+                });
+                
+                const hitPoint = document.getElementById('hit-point');
+                const hitPointContainer = hitPoint.parentElement;
+                
+                hitPointContainer.addEventListener('click', (e) => {
+                    const rect = hitPointContainer.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    
+                    const dx = x - centerX;
+                    const dy = y - centerY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const maxDistance = rect.width / 2 - 8;
+                    
+                    if (distance > maxDistance) {
+                        const angle = Math.atan2(dy, dx);
+                        hitPoint.style.left = `${centerX + Math.cos(angle) * maxDistance}px`;
+                        hitPoint.style.top = `${centerY + Math.sin(angle) * maxDistance}px`;
+                        this.hitPointX = (Math.cos(angle) * maxDistance) / maxDistance * 0.8;
+                        this.hitPointY = (Math.sin(angle) * maxDistance) / maxDistance * 0.8;
+                    } else {
+                        hitPoint.style.left = `${x}px`;
+                        hitPoint.style.top = `${y}px`;
+                        this.hitPointX = dx / maxDistance * 0.8;
+                        this.hitPointY = dy / maxDistance * 0.8;
+                    }
+                });
+                
+                document.querySelectorAll('[data-preset]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const preset = btn.dataset.preset;
+                        this.applyPreset(preset);
+                    });
+                });
+                
+                document.getElementById('pause-btn').addEventListener('click', () => {
+                    this.togglePause();
+                });
+                
+                document.getElementById('restart-btn').addEventListener('click', () => {
+                    this.restartGame();
+                });
+            }
+            
+            applyPreset(preset) {
+                const hitPoint = document.getElementById('hit-point');
+                const container = hitPoint.parentElement;
+                const centerX = container.offsetWidth / 2;
+                const centerY = container.offsetHeight / 2;
+                const offset = 20;
+                
+                switch(preset) {
+                    case 'center':
+                        hitPoint.style.left = `${centerX}px`;
+                        hitPoint.style.top = `${centerY}px`;
+                        this.hitPointX = 0;
+                        this.hitPointY = 0;
+                        break;
+                    case 'high':
+                        hitPoint.style.left = `${centerX}px`;
+                        hitPoint.style.top = `${centerY - offset}px`;
+                        this.hitPointX = 0;
+                        this.hitPointY = -0.5;
+                        break;
+                    case 'low':
+                        hitPoint.style.left = `${centerX}px`;
+                        hitPoint.style.top = `${centerY + offset}px`;
+                        this.hitPointX = 0;
+                        this.hitPointY = 0.5;
+                        break;
+                    case 'left':
+                        hitPoint.style.left = `${centerX - offset}px`;
+                        hitPoint.style.top = `${centerY}px`;
+                        this.hitPointX = -0.5;
+                        this.hitPointY = 0;
+                        break;
+                    case 'right':
+                        hitPoint.style.left = `${centerX + offset}px`;
+                        hitPoint.style.top = `${centerY}px`;
+                        this.hitPointX = 0.5;
+                        this.hitPointY = 0;
+                        break;
+                    case 'stop':
+                        hitPoint.style.left = `${centerX}px`;
+                        hitPoint.style.top = `${centerY + offset * 1.5}px`;
+                        this.hitPointX = 0;
+                        this.hitPointY = 0.8;
+                        break;
+                }
+            }
+            
+            onWindowResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+            
+            onMouseMove(e) {
+                if (this.state !== GameState.AIMING && this.state !== GameState.PULLING) return;
+                
+                this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                
+                if (this.state === GameState.AIMING) {
+                    this.updateAiming();
+                } else if (this.state === GameState.PULLING) {
+                    this.updatePulling(e);
+                }
+            }
+            
+            onKeyDown(e) {
+                if (e.key === 'Control' && !e.repeat) {
+                    if (this.state === GameState.AIMING) {
+                        this.startPulling();
+                    }
+                }
+            }
+            
+            onKeyUp(e) {
+                if (e.key === 'Control') {
+                    if (this.state === GameState.PULLING) {
+                        this.shoot();
+                    }
+                }
+            }
+            
+            updateAiming() {
+                if (!this.whiteBall || !this.cue) return;
+                
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                
+                const tablePlane = new THREE.Plane(
+                    new THREE.Vector3(0, 1, 0), 
+                    -GameConfig.table.height
+                );
+                const intersectPoint = new THREE.Vector3();
+                this.raycaster.ray.intersectPlane(tablePlane, intersectPoint);
+                
+                if (intersectPoint) {
+                    const whiteBallPos = this.whiteBall.position.clone();
+                    const direction = new THREE.Vector3()
+                        .subVectors(intersectPoint, whiteBallPos)
+                        .normalize();
+                    
+                    this.cueDirection.copy(direction);
+                    
+                    const cueOffset = 0.3;
+                    const cuePosition = whiteBallPos.clone()
+                        .sub(direction.clone().multiplyScalar(cueOffset));
+                    
+                    this.cue.position.copy(cuePosition);
+                    this.cue.lookAt(whiteBallPos);
+                    this.cue.rotation.z += Math.PI / 2;
+                    
+                    const angleRad = THREE.MathUtils.degToRad(this.angle);
+                    this.cue.rotation.x = angleRad;
+                    
+                    const spinRad = THREE.MathUtils.degToRad(this.spin);
+                    this.cue.rotation.z += spinRad;
+                }
+            }
+            
+            startPulling() {
+                this.state = GameState.PULLING;
+                this.isPulling = true;
+                this.pullStartY = this.mouse.y;
+                this.pullDistance = 0;
+            }
+            
+            updatePulling(e) {
+                if (!this.whiteBall || !this.cue) return;
+                
+                const deltaY = this.mouse.y - this.pullStartY;
+                this.pullDistance = Math.max(0, Math.min(
+                    deltaY * GameConfig.cue.pullSpeed * 10,
+                    GameConfig.cue.maxPullDistance
+                ));
+                
+                const whiteBallPos = this.whiteBall.position.clone();
+                const cueOffset = 0.3 + this.pullDistance;
+                const cuePosition = whiteBallPos.clone()
+                    .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
+                
+                this.cue.position.copy(cuePosition);
+                this.cue.lookAt(whiteBallPos);
+                this.cue.rotation.z += Math.PI / 2;
+                
+                const angleRad = THREE.MathUtils.degToRad(this.angle);
+                this.cue.rotation.x = angleRad;
+                
+                const spinRad = THREE.MathUtils.degToRad(this.spin);
+                this.cue.rotation.z += spinRad;
+                
+                const effectivePower = (this.pullDistance / GameConfig.cue.maxPullDistance) * this.power;
+                document.getElementById('power-value').textContent = `${Math.round(effectivePower)}%`;
+                
+                if (this.pullDistance >= GameConfig.cue.maxPullDistance * 0.95) {
+                    this.shoot();
+                }
+            }
+            
+            shoot() {
+                if (!this.whiteBall || this.state !== GameState.PULLING) return;
+                
+                this.state = GameState.SHOOTING;
+                this.isPulling = false;
+                
+                const effectivePower = (this.pullDistance / GameConfig.cue.maxPullDistance) * (this.power / 100);
+                const shotPower = effectivePower * GameConfig.cue.shotPowerMultiplier;
+                
+                const velocity = this.cueDirection.clone()
+                    .multiplyScalar(shotPower);
+                
+                const angleRad = THREE.MathUtils.degToRad(this.angle);
+                velocity.y = Math.sin(angleRad) * shotPower * 0.3;
+                
+                this.whiteBall.userData.velocity.copy(velocity);
+                
+                const spin = new THREE.Vector3(
+                    this.hitPointY * 10,
+                    this.hitPointX * 10,
+                    0
+                );
+                this.whiteBall.userData.angularVelocity.copy(spin);
+                
+                this.ballsMoving = true;
+                
+                setTimeout(() => {
+                    this.state = GameState.BALLS_MOVING;
+                }, 100);
+            }
+            
+            updatePhysics(deltaTime) {
+                if (this.state !== GameState.BALLS_MOVING) return;
+                
+                const dt = Math.min(deltaTime, 0.05);
+                const balls = this.balls.filter(b => !b.userData.isPocketed);
+                let allStopped = true;
+                
+                balls.forEach(ball => {
+                    const data = ball.userData;
+                    
+                    if (data.velocity.length() > 0.001) {
+                        allStopped = false;
+                        
+                        const friction = GameConfig.ball.rollingResistance;
+                        data.velocity.multiplyScalar(1 - friction);
+                        
+                        ball.position.add(data.velocity.clone().multiplyScalar(dt));
+                        
+                        const rotationAxis = new THREE.Vector3()
+                            .crossVectors(new THREE.Vector3(0, 1, 0), data.velocity)
+                            .normalize();
+                        const rotationAngle = data.velocity.length() * dt / data.radius;
+                        ball.rotateOnWorldAxis(rotationAxis, rotationAngle);
+                        
+                        this.checkCollisions(ball, balls);
+                        this.checkTableBoundaries(ball);
+                        this.checkPockets(ball);
+                    }
+                    
+                    if (data.angularVelocity.length() > 0.001) {
+                        data.angularVelocity.multiplyScalar(GameConfig.ball.spinDecay);
+                    }
+                });
+                
+                if (allStopped) {
+                    this.ballsMoving = false;
+                    this.state = GameState.AIMING;
+                    this.resetCuePosition();
+                    this.checkGameRules();
+                }
+            }
+            
+            checkCollisions(ball1, balls) {
+                const data1 = ball1.userData;
+                
+                balls.forEach(ball2 => {
+                    if (ball1 === ball2 || ball2.userData.isPocketed) return;
+                    
+                    const data2 = ball2.userData;
+                    const distance = ball1.position.distanceTo(ball2.position);
+                    const minDistance = data1.radius + data2.radius;
+                    
+                    if (distance < minDistance) {
+                        const normal = new THREE.Vector3()
+                            .subVectors(ball2.position, ball1.position)
+                            .normalize();
+                        
+                        const relativeVelocity = new THREE.Vector3()
+                            .subVectors(data1.velocity, data2.velocity);
+                        
+                        const velocityAlongNormal = relativeVelocity.dot(normal);
+                        
+                        if (velocityAlongNormal > 0) return;
+                        
+                        const restitution = GameConfig.ball.restitution;
+                        const totalMass = data1.mass + data2.mass;
+                        const impulse = (-(1 + restitution) * velocityAlongNormal) / 
+                                        (1/data1.mass + 1/data2.mass);
+                        
+                        const impulseVector = normal.clone().multiplyScalar(impulse);
+                        
+                        data1.velocity.add(impulseVector.clone().multiplyScalar(1/data1.mass));
+                        data2.velocity.sub(impulseVector.clone().multiplyScalar(1/data2.mass));
+                        
+                        const overlap = minDistance - distance;
+                        const separation = normal.clone().multiplyScalar(overlap * 0.5);
+                        ball1.position.sub(separation);
+                        ball2.position.add(separation);
+                        
+                        this.addSpinEffect(ball1, ball2, normal);
+                    }
+                });
+            }
+            
+            addSpinEffect(ball1, ball2, normal) {
+                const spin1 = ball1.userData.angularVelocity;
+                const spin2 = ball2.userData.angularVelocity;
+                
+                const tangential = new THREE.Vector3()
+                    .crossVectors(new THREE.Vector3(0, 1, 0), normal)
+                    .normalize();
+                
+                const friction = GameConfig.ball.friction;
+                
+                ball1.userData.angularVelocity.add(
+                    tangential.clone().multiplyScalar(
+                        ball2.userData.velocity.dot(tangential) * friction * 0.1
+                    )
+                );
+                
+                ball2.userData.angularVelocity.add(
+                    tangential.clone().multiplyScalar(
+                        ball1.userData.velocity.dot(tangential) * friction * 0.1
+                    )
+                );
+            }
+            
+            checkTableBoundaries(ball) {
+                const data = ball.userData;
+                const pos = ball.position;
+                const tableLength = GameConfig.table.length / 2;
+                const tableWidth = GameConfig.table.width / 2;
+                const restitution = GameConfig.ball.restitution * 0.8;
+                
+                if (pos.x + data.radius > tableLength) {
+                    pos.x = tableLength - data.radius;
+                    data.velocity.x = -data.velocity.x * restitution;
+                } else if (pos.x - data.radius < -tableLength) {
+                    pos.x = -tableLength + data.radius;
+                    data.velocity.x = -data.velocity.x * restitution;
+                }
+                
+                if (pos.z + data.radius > tableWidth) {
+                    pos.z = tableWidth - data.radius;
+                    data.velocity.z = -data.velocity.z * restitution;
+                } else if (pos.z - data.radius < -tableWidth) {
+                    pos.z = -tableWidth + data.radius;
+                    data.velocity.z = -data.velocity.z * restitution;
+                }
+            }
+            
+            checkPockets(ball) {
+                const data = ball.userData;
+                const pos = ball.position;
+                const tableLength = GameConfig.table.length / 2;
+                const tableWidth = GameConfig.table.width / 2;
+                const pocketRadius = GameConfig.table.pocketRadius;
+                
+                const pocketPositions = [
+                    {x: -tableLength, z: -tableWidth},
+                    {x: tableLength, z: -tableWidth},
+                    {x: -tableLength, z: tableWidth},
+                    {x: tableLength, z: tableWidth},
+                    {x: 0, z: -tableWidth},
+                    {x: 0, z: tableWidth}
+                ];
+                
+                pocketPositions.forEach(pocket => {
+                    const distance = Math.sqrt(
+                        Math.pow(pos.x - pocket.x, 2) + 
+                        Math.pow(pos.z - pocket.z, 2)
+                    );
+                    
+                    if (distance < pocketRadius && data.velocity.length() > 0.1) {
+                        this.pocketBall(ball);
+                    }
+                });
+            }
+            
+            pocketBall(ball) {
+                const data = ball.userData;
+                data.isPocketed = true;
+                data.velocity.set(0, 0, 0);
+                data.angularVelocity.set(0, 0, 0);
+                
+                ball.visible = false;
+                
+                console.log(`球 ${data.number} 进袋了！`);
+            }
+            
+            resetCuePosition() {
+                if (!this.whiteBall || !this.cue) return;
+                
+                this.cue.visible = true;
+                const whiteBallPos = this.whiteBall.position.clone();
+                const cueOffset = 0.3;
+                const cuePosition = whiteBallPos.clone()
+                    .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
+                
+                this.cue.position.copy(cuePosition);
+                this.cue.lookAt(whiteBallPos);
+                this.cue.rotation.z += Math.PI / 2;
+            }
+            
+            checkGameRules() {
+                if (this.selectedGameType === '8ball') {
+                    this.check8BallRules();
+                } else if (this.selectedGameType === '9ball') {
+                    this.check9BallRules();
+                } else if (this.selectedGameType === 'snooker') {
+                    this.checkSnookerRules();
+                }
+            }
+            
+            check8BallRules() {
+                const rules = GameRules['8ball'];
+                const whitePocketed = this.whiteBall.userData.isPocketed;
+                
+                if (whitePocketed) {
+                    this.showMessage('白球进袋！', '对手获得球权');
+                    this.resetWhiteBall();
+                    this.switchPlayer();
+                }
+            }
+            
+            check9BallRules() {
+                const whitePocketed = this.whiteBall.userData.isPocketed;
+                const nineBall = this.balls.find(b => b.userData.number === 9);
+                
+                if (whitePocketed) {
+                    this.showMessage('白球进袋！', '对手获得球权');
+                    this.resetWhiteBall();
+                    this.switchPlayer();
+                }
+                
+                if (nineBall && nineBall.userData.isPocketed) {
+                    this.showMessage('恭喜！', '9号球进袋，你赢了！');
+                    this.state = GameState.GAME_OVER;
+                }
+            }
+            
+            checkSnookerRules() {
+                const whitePocketed = this.whiteBall.userData.isPocketed;
+                
+                if (whitePocketed) {
+                    this.showMessage('白球进袋！', '罚分并对手获得球权');
+                    this.resetWhiteBall();
+                    this.switchPlayer();
+                }
+            }
+            
+            resetWhiteBall() {
+                if (this.whiteBall) {
+                    this.whiteBall.userData.isPocketed = false;
+                    this.whiteBall.visible = true;
+                    this.whiteBall.position.set(
+                        -GameConfig.table.length / 4,
+                        GameConfig.table.height + GameConfig.ball.radius,
+                        0
+                    );
+                    this.whiteBall.userData.velocity.set(0, 0, 0);
+                    this.whiteBall.userData.angularVelocity.set(0, 0, 0);
+                }
+            }
+            
+            switchPlayer() {
+                this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
+                document.getElementById('current-player').textContent = 
+                    `玩家${this.currentPlayer}`;
+            }
+            
+            showMessage(title, text) {
+                const display = document.getElementById('message-display');
+                document.getElementById('message-title').textContent = title;
+                document.getElementById('message-text').textContent = text;
+                display.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    display.classList.add('hidden');
+                }, 3000);
+            }
+            
+            startGame() {
+                if (!this.selectedGameType) return;
+                
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('game-ui').classList.remove('hidden');
+                
+                const rules = GameRules[this.selectedGameType];
+                document.getElementById('game-type-display').textContent = rules.name;
+                
+                this.clearGame();
+                
+                this.createTable();
+                this.createBalls(this.selectedGameType);
+                this.createCue();
+                
+                this.state = GameState.AIMING;
+                this.currentPlayer = 1;
+                document.getElementById('current-player').textContent = '玩家1';
+                
+                this.camera.position.set(0, 3, 4);
+                this.camera.lookAt(0, 0, 0);
+            }
+            
+            clearGame() {
+                if (this.table) {
+                    this.scene.remove(this.table);
+                    this.table = null;
+                }
+                
+                if (this.cue) {
+                    this.scene.remove(this.cue);
+                    this.cue = null;
+                }
+                
+                this.balls.forEach(ball => {
+                    this.scene.remove(ball);
+                });
+                this.balls = [];
+                this.whiteBall = null;
+            }
+            
+            togglePause() {
+                if (this.state === GameState.PAUSED) {
+                    this.state = GameState.AIMING;
+                    document.getElementById('pause-btn').textContent = '暂停';
+                } else if (this.state === GameState.AIMING) {
+                    this.state = GameState.PAUSED;
+                    document.getElementById('pause-btn').textContent = '继续';
+                }
+            }
+            
+            restartGame() {
+                this.startGame();
+            }
+            
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                
+                const currentTime = this.clock.getElapsedTime();
+                const deltaTime = currentTime - this.lastTime;
+                this.lastTime = currentTime;
+                
+                if (this.state !== GameState.MENU && this.state !== GameState.PAUSED) {
+                    this.updatePhysics(deltaTime);
+                    this.updateCamera();
+                }
+                
+                this.renderer.render(this.scene, this.camera);
+            }
+            
+            updateCamera() {
+                if (!this.whiteBall) return;
+                
+                const targetPosition = this.whiteBall.position.clone();
+                
+                const cameraOffset = new THREE.Vector3(0, 2, 3);
+                
+                if (this.state === GameState.BALLS_MOVING) {
+                    const movingBalls = this.balls.filter(b => 
+                        !b.userData.isPocketed && b.userData.velocity.length() > 0.01
+                    );
+                    
+                    if (movingBalls.length > 0) {
+                        let center = new THREE.Vector3();
+                        movingBalls.forEach(b => center.add(b.position));
+                        center.divideScalar(movingBalls.length);
+                        
+                        this.camera.position.lerp(
+                            center.clone().add(cameraOffset),
+                            0.02
+                        );
+                        this.camera.lookAt(center);
+                    }
+                } else if (this.state === GameState.AIMING || this.state === GameState.PULLING) {
+                    this.camera.position.lerp(
+                        targetPosition.clone().add(cameraOffset),
+                        0.05
+                    );
+                    this.camera.lookAt(targetPosition);
+                }
+            }
+        }
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            new BilliardsGame();
+        });
+    </script>
+</body>
+</html>

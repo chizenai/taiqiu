@@ -1445,23 +1445,27 @@
                 this.shuffleArray(solids);
                 this.shuffleArray(stripes);
 
-                const order = [];
-                order[0] = 1;
+                const order = new Array(15);
+                
                 order[4] = 8;
-                order[8] = stripes[0];
-                order[12] = solids[1];
-
-                let solidIndex = 2;
-                let stripeIndex = 1;
-
-                for (let i = 1; i < 15; i++) {
-                    if (order[i] === undefined) {
-                        if (i % 2 === 0 && solidIndex < solids.length) {
-                            order[i] = solids[solidIndex++];
-                        } else if (stripeIndex < stripes.length) {
-                            order[i] = stripes[stripeIndex++];
-                        } else if (solidIndex < solids.length) {
-                            order[i] = solids[solidIndex++];
+                
+                let solidIdx = 0;
+                let stripeIdx = 0;
+                
+                for (let i = 0; i < 15; i++) {
+                    if (i === 4) continue;
+                    
+                    if (i % 2 === 0) {
+                        if (solidIdx < solids.length) {
+                            order[i] = solids[solidIdx++];
+                        } else {
+                            order[i] = stripes[stripeIdx++];
+                        }
+                    } else {
+                        if (stripeIdx < stripes.length) {
+                            order[i] = stripes[stripeIdx++];
+                        } else {
+                            order[i] = solids[solidIdx++];
                         }
                     }
                 }

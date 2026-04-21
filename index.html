@@ -112,14 +112,48 @@
             background: linear-gradient(135deg, #4CAF50, #45a049);
             border-color: #388E3C;
         }
+        
+        .player-indicator {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .player1-active {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+            color: white;
+        }
+        
+        .player2-active {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+            color: white;
+        }
+        
+        .score-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .power-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        
+        .power-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #FF5722);
+            transition: width 0.1s;
+            border-radius: 4px;
+        }
     </style>
 </head>
 <body class="bg-gray-900">
-    <!-- 游戏容器 -->
     <div id="game-container">
         <canvas id="game-canvas"></canvas>
         
-        <!-- 开始界面 -->
         <div id="start-screen" class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900 z-50">
             <div class="glass-effect p-8 max-w-2xl w-full mx-4 fade-in">
                 <h1 class="text-5xl font-bold text-white text-center mb-8 bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-blue-500">
@@ -160,24 +194,23 @@
             </div>
         </div>
         
-        <!-- 游戏界面 -->
         <div id="game-ui" class="hidden">
-            <!-- 右上角杆法调整面板 -->
             <div id="cue-controls" class="absolute top-4 right-4 w-80 glass-effect p-4 fade-in">
                 <h3 class="text-white font-bold text-lg mb-4 flex items-center">
                     <span class="mr-2">🎱</span> 杆法调整
                 </h3>
                 
-                <!-- 击球力量 -->
                 <div class="mb-4">
                     <label class="text-white text-sm mb-2 block flex justify-between">
                         <span>击球力量</span>
                         <span id="power-value" class="text-green-400">50%</span>
                     </label>
                     <input type="range" id="power-slider" class="slider-custom w-full" min="10" max="100" value="50">
+                    <div class="power-bar">
+                        <div id="power-fill" class="power-fill" style="width: 50%"></div>
+                    </div>
                 </div>
                 
-                <!-- 击球角度 -->
                 <div class="mb-4">
                     <label class="text-white text-sm mb-2 block flex justify-between">
                         <span>击球角度</span>
@@ -186,7 +219,6 @@
                     <input type="range" id="angle-slider" class="slider-custom w-full" min="-60" max="60" value="0">
                 </div>
                 
-                <!-- 旋转效果 -->
                 <div class="mb-4">
                     <label class="text-white text-sm mb-2 block flex justify-between">
                         <span>左右旋转</span>
@@ -195,7 +227,6 @@
                     <input type="range" id="spin-slider" class="slider-custom w-full" min="-90" max="90" value="0">
                 </div>
                 
-                <!-- 击球点位置 -->
                 <div class="mb-4">
                     <label class="text-white text-sm mb-2 block">击球点位置</label>
                     <div class="relative w-32 h-32 mx-auto border-2 border-white rounded-full bg-black bg-opacity-50">
@@ -204,37 +235,37 @@
                     <p class="text-gray-400 text-xs text-center mt-1">点击选择击球点</p>
                 </div>
                 
-                <!-- 预设杆法 -->
                 <div class="mt-4">
                     <label class="text-white text-sm mb-2 block">预设杆法</label>
                     <div class="grid grid-cols-3 gap-2">
-                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="center">
-                            中杆
-                        </button>
-                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="high">
-                            高杆
-                        </button>
-                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="low">
-                            低杆
-                        </button>
-                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="left">
-                            左塞
-                        </button>
-                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="right">
-                            右塞
-                        </button>
-                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="stop">
-                            定杆
-                        </button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="center">中杆</button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="high">高杆</button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="low">低杆</button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="left">左塞</button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="right">右塞</button>
+                        <button class="btn-hover glass-effect text-white text-xs py-2 px-2 rounded" data-preset="stop">定杆</button>
                     </div>
                 </div>
             </div>
             
-            <!-- 顶部信息栏 -->
             <div id="info-bar" class="absolute top-4 left-4 right-88 glass-effect p-3 flex justify-between items-center fade-in">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center">
+                        <span class="text-white mr-2">玩家1:</span>
+                        <span id="player1-score" class="score-display text-blue-400">0</span>
+                        <span id="player1-group" class="text-gray-400 text-sm ml-2"></span>
+                    </div>
+                    <div class="text-white">VS</div>
+                    <div class="flex items-center">
+                        <span class="text-white mr-2">玩家2:</span>
+                        <span id="player2-score" class="score-display text-orange-400">0</span>
+                        <span id="player2-group" class="text-gray-400 text-sm ml-2"></span>
+                    </div>
+                </div>
+                
                 <div class="flex items-center">
-                    <span class="text-white mr-3">当前玩家:</span>
-                    <span id="current-player" class="font-bold text-green-400">玩家1</span>
+                    <span class="text-white mr-3">当前:</span>
+                    <span id="current-player-indicator" class="player-indicator player1-active">玩家1</span>
                 </div>
                 
                 <div class="flex items-center">
@@ -243,16 +274,28 @@
                 </div>
                 
                 <div class="flex items-center">
-                    <button id="pause-btn" class="btn-hover glass-effect text-white py-1 px-3 rounded mr-2">
-                        暂停
-                    </button>
-                    <button id="restart-btn" class="btn-hover glass-effect text-white py-1 px-3 rounded">
-                        重新开始
-                    </button>
+                    <button id="pause-btn" class="btn-hover glass-effect text-white py-1 px-3 rounded mr-2">暂停</button>
+                    <button id="restart-btn" class="btn-hover glass-effect text-white py-1 px-3 rounded">重新开始</button>
                 </div>
             </div>
             
-            <!-- 左下角操作提示 -->
+            <div id="snooker-score" class="absolute top-20 left-4 glass-effect p-3 hidden">
+                <div class="text-white text-sm mb-2">斯诺克得分</div>
+                <div class="flex space-x-4">
+                    <div class="text-blue-400">
+                        <span class="text-gray-400">玩家1: </span>
+                        <span id="snooker-player1" class="font-bold">0</span>
+                    </div>
+                    <div class="text-orange-400">
+                        <span class="text-gray-400">玩家2: </span>
+                        <span id="snooker-player2" class="font-bold">0</span>
+                    </div>
+                </div>
+                <div class="mt-2 text-gray-400 text-xs">
+                    需击球: <span id="required-ball" class="text-yellow-400">红球</span>
+                </div>
+            </div>
+            
             <div id="controls-hint" class="absolute bottom-4 left-4 glass-effect p-3 text-sm text-gray-300 fade-in">
                 <div class="mb-1">操作提示:</div>
                 <div>• 移动鼠标瞄准目标球</div>
@@ -260,8 +303,7 @@
                 <div>• 松开 <kbd class="bg-gray-700 px-1 rounded">Ctrl</kbd> 或拉杆到最大位置出杆</div>
             </div>
             
-            <!-- 中心消息显示 -->
-            <div id="message-display" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center hidden">
+            <div id="message-display" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center hidden z-40">
                 <div class="glass-effect py-6 px-12 rounded-xl">
                     <h2 id="message-title" class="text-3xl font-bold text-white mb-2"></h2>
                     <p id="message-text" class="text-gray-300"></p>
@@ -271,7 +313,6 @@
     </div>
 
     <script>
-        // 游戏状态管理
         const GameState = {
             MENU: 'menu',
             AIMING: 'aiming',
@@ -280,62 +321,54 @@
             BALLS_MOVING: 'balls_moving',
             RULE_CHECKING: 'rule_checking',
             GAME_OVER: 'game_over',
-            PAUSED: 'paused'
+            PAUSED: 'paused',
+            BALL_IN_HAND: 'ball_in_hand'
         };
 
-        // 游戏配置
         const GameConfig = {
-            // 台球桌参数
             table: {
-                length: 2.84, // 标准中式八球桌长度（米）
-                width: 1.55,  // 标准中式八球桌宽度（米）
-                height: 0.85, // 球桌高度（米）
-                pocketRadius: 0.08, // 袋口半径
-                railWidth: 0.05,    // 库边宽度
-                clothColor: 0x1a5c3a, // 台呢颜色
-                woodColor: 0x5a3d2b,  // 木质边框颜色
-                pocketColor: 0x111111  // 袋口颜色
+                length: 2.84,
+                width: 1.55,
+                height: 0.85,
+                pocketRadius: 0.085,
+                railWidth: 0.05,
+                clothColor: 0x1a5c3a,
+                woodColor: 0x5a3d2b,
+                pocketColor: 0x111111
             },
-            
-            // 球参数
             ball: {
-                radius: 0.0285, // 标准台球半径（米）
-                mass: 0.17,      // 标准台球质量（千克）
-                restitution: 0.9, // 弹性系数
-                friction: 0.3,    // 摩擦系数
-                rollingResistance: 0.02, // 滚动阻力
-                spinDecay: 0.95   // 旋转衰减
+                radius: 0.0285,
+                mass: 0.17,
+                restitution: 0.95,
+                friction: 0.5,
+                rollingResistance: 0.015,
+                spinDecay: 0.98,
+                slideFriction: 0.2,
+                minVelocity: 0.001
             },
-            
-            // 球杆参数
             cue: {
-                length: 1.5,    // 球杆长度（米）
-                tipRadius: 0.006, // 杆头半径
-                color: 0x8B4513,  // 球杆颜色
-                maxPullDistance: 0.5, // 最大拉杆距离（米）
-                pullSpeed: 0.002,   // 拉杆速度系数
-                shotPowerMultiplier: 15 // 击球力量系数
+                length: 1.5,
+                tipRadius: 0.006,
+                color: 0x8B4513,
+                maxPullDistance: 0.5,
+                pullSpeed: 0.003,
+                shotPowerMultiplier: 20
             },
-            
-            // 物理参数
             physics: {
-                gravity: 9.81,      // 重力加速度
-                timestep: 1/60,     // 物理时间步长
-                maxVelocity: 30,    // 最大速度（米/秒）
-                velocityThreshold: 0.01, // 静止阈值
-                maxSubSteps: 10     // 最大子步数
+                gravity: 9.81,
+                timestep: 1/60,
+                maxVelocity: 25,
+                velocityThreshold: 0.005,
+                maxSubSteps: 5
             },
-            
-            // 视觉参数
             visuals: {
-                ballReflection: 0.3,    // 球的反射率
-                ballShininess: 30,      // 球的光泽度
-                tableLightIntensity: 1.5, // 桌面灯光强度
-                ambientLightIntensity: 0.4 // 环境光强度
+                ballReflection: 0.3,
+                ballShininess: 30,
+                tableLightIntensity: 1.5,
+                ambientLightIntensity: 0.4
             }
         };
 
-        // 游戏规则配置
         const GameRules = {
             '8ball': {
                 name: '中式八球',
@@ -354,7 +387,7 @@
                         {row: 3, col: -3}, {row: 3, col: -1}, {row: 3, col: 1}, {row: 3, col: 3},
                         {row: 4, col: -4}, {row: 4, col: -2}, {row: 4, col: 0}, {row: 4, col: 2}, {row: 4, col: 4}
                     ],
-                    spacing: 0.057 // 球与球之间的间距
+                    spacing: 0.0575
                 },
                 rules: {
                     mustHitLowestNumberFirst: false,
@@ -365,7 +398,6 @@
                     breakMustPocketOrDriveFourBalls: true
                 }
             },
-            
             '9ball': {
                 name: '中式九球',
                 balls: {
@@ -382,7 +414,7 @@
                         {row: 3, col: -1}, {row: 3, col: 1},
                         {row: 4, col: 0}
                     ],
-                    spacing: 0.057
+                    spacing: 0.0575
                 },
                 rules: {
                     mustHitLowestNumberFirst: true,
@@ -391,7 +423,6 @@
                     pushOutAllowed: true
                 }
             },
-            
             'snooker': {
                 name: '斯诺克',
                 balls: {
@@ -405,17 +436,24 @@
                         blue: 19,
                         pink: 20,
                         black: 21
+                    },
+                    colorValues: {
+                        yellow: 2,
+                        green: 3,
+                        brown: 4,
+                        blue: 5,
+                        pink: 6,
+                        black: 7
                     }
                 },
                 rack: {
-                    redPositions: [],
                     colorPositions: {
-                        yellow: {x: -1.0, z: 0},
-                        green: {x: 1.0, z: 0},
-                        brown: {x: 0, z: 0},
-                        blue: {x: 0, z: -0.8},
-                        pink: {x: 0, z: -1.7},
-                        black: {x: 0, z: -2.4}
+                        yellow: {x: -1.0, z: 0.55},
+                        green: {x: 1.0, z: 0.55},
+                        brown: {x: 0, z: 0.55},
+                        blue: {x: 0, z: -0.1},
+                        pink: {x: 0, z: -0.9},
+                        black: {x: 0, z: -1.2}
                     }
                 },
                 rules: {
@@ -424,38 +462,705 @@
                     colorsMustBePocketedInOrder: true,
                     ballInHandAfterFoul: true,
                     freeBallRule: true,
-                    reRackAllowed: true
+                    reRackAllowed: true,
+                    minFoulPenalty: 4,
+                    maxFoulPenalty: 7
                 }
             }
         };
 
-        // 球的颜色配置
         const BallColors = {
-            0: 0xffffff,   // 白球
-            1: 0xffd700,   // 黄球
-            2: 0x0000ff,   // 蓝球
-            3: 0xff0000,   // 红球
-            4: 0x800080,   // 紫球
-            5: 0xff8c00,   // 橙球
-            6: 0x006400,   // 绿球
-            7: 0x8b0000,   // 深红球
-            8: 0x000000,   // 黑球
-            9: 0xffff00,   // 黄条纹
-            10: 0x0000cd,  // 蓝条纹
-            11: 0xff4500,  // 红条纹
-            12: 0x8a2be2,  // 紫条纹
-            13: 0xffa500,  // 橙条纹
-            14: 0x228b22,  // 绿条纹
-            15: 0xb22222,  // 深红条纹
-            16: 0xffff00,  // 斯诺克黄球
-            17: 0x00ff00,  // 斯诺克绿球
-            18: 0x8b4513,  // 斯诺克棕球
-            19: 0x0000ff,  // 斯诺克蓝球
-            20: 0xff69b4,  // 斯诺克粉球
-            21: 0x000000   // 斯诺克黑球
+            0: 0xffffff,
+            1: 0xffd700,
+            2: 0x0000ff,
+            3: 0xff0000,
+            4: 0x800080,
+            5: 0xff8c00,
+            6: 0x006400,
+            7: 0x8b0000,
+            8: 0x000000,
+            9: 0xffff00,
+            10: 0x0000cd,
+            11: 0xff4500,
+            12: 0x8a2be2,
+            13: 0xffa500,
+            14: 0x228b22,
+            15: 0xb22222,
+            16: 0xffff00,
+            17: 0x00ff00,
+            18: 0x8b4513,
+            19: 0x0000ff,
+            20: 0xff69b4,
+            21: 0x000000
         };
 
-        // 主游戏类
+        const Vector3 = THREE.Vector3;
+        const Quaternion = THREE.Quaternion;
+
+        class PhysicsEngine {
+            constructor() {
+                this.gravity = GameConfig.physics.gravity;
+                this.timestep = GameConfig.physics.timestep;
+            }
+
+            update(balls, table, deltaTime) {
+                const dt = Math.min(deltaTime, 0.05);
+                const subSteps = Math.ceil(dt / this.timestep);
+                const stepDt = dt / subSteps;
+
+                for (let step = 0; step < subSteps; step++) {
+                    this.applyFriction(balls, stepDt);
+                    this.updatePositions(balls, stepDt);
+                    this.handleBallCollisions(balls);
+                    this.handleTableCollisions(balls, table);
+                    this.handlePockets(balls, table);
+                }
+
+                return this.checkBallsStopped(balls);
+            }
+
+            applyFriction(balls, dt) {
+                balls.forEach(ball => {
+                    if (ball.userData.isPocketed) return;
+                    
+                    const data = ball.userData;
+                    const velocity = data.velocity;
+                    const angularVelocity = data.angularVelocity;
+
+                    if (velocity.length() > GameConfig.ball.minVelocity) {
+                        const speed = velocity.length();
+                        const rollingResistance = GameConfig.ball.rollingResistance;
+                        const frictionForce = rollingResistance * data.mass * this.gravity;
+                        const frictionDecay = Math.max(0, 1 - (frictionForce * dt) / speed);
+                        
+                        velocity.multiplyScalar(frictionDecay);
+
+                        if (data.isSliding) {
+                            const slideFriction = GameConfig.ball.slideFriction;
+                            const slideDecay = Math.max(0, 1 - slideFriction * dt * 10);
+                            velocity.multiplyScalar(slideDecay);
+                        }
+
+                        const contactPointVelocity = new Vector3()
+                            .crossVectors(angularVelocity, new Vector3(0, -data.radius, 0));
+                        
+                        const relativeVelocity = velocity.clone().sub(contactPointVelocity);
+                        
+                        if (relativeVelocity.length() > 0.01) {
+                            data.isSliding = true;
+                            const frictionDirection = relativeVelocity.clone().normalize();
+                            const torque = new Vector3()
+                                .crossVectors(new Vector3(0, -data.radius, 0), frictionDirection);
+                            angularVelocity.add(torque.multiplyScalar(GameConfig.ball.friction * dt * 50));
+                        } else {
+                            data.isSliding = false;
+                        }
+                    } else {
+                        velocity.set(0, 0, 0);
+                    }
+
+                    if (angularVelocity.length() > 0.01) {
+                        angularVelocity.multiplyScalar(GameConfig.ball.spinDecay);
+                    } else {
+                        angularVelocity.set(0, 0, 0);
+                    }
+                });
+            }
+
+            updatePositions(balls, dt) {
+                balls.forEach(ball => {
+                    if (ball.userData.isPocketed) return;
+                    
+                    const data = ball.userData;
+                    ball.position.add(data.velocity.clone().multiplyScalar(dt));
+
+                    if (data.angularVelocity.length() > 0.01) {
+                        const rotationAxis = data.angularVelocity.clone().normalize();
+                        const rotationAngle = data.angularVelocity.length() * dt;
+                        ball.rotateOnWorldAxis(rotationAxis, rotationAngle);
+                    }
+                });
+            }
+
+            handleBallCollisions(balls) {
+                const activeBalls = balls.filter(b => !b.userData.isPocketed);
+                
+                for (let i = 0; i < activeBalls.length; i++) {
+                    for (let j = i + 1; j < activeBalls.length; j++) {
+                        this.resolveBallCollision(activeBalls[i], activeBalls[j]);
+                    }
+                }
+            }
+
+            resolveBallCollision(ball1, ball2) {
+                const data1 = ball1.userData;
+                const data2 = ball2.userData;
+                
+                const distance = ball1.position.distanceTo(ball2.position);
+                const minDistance = data1.radius + data2.radius;
+
+                if (distance < minDistance && distance > 0) {
+                    const normal = new Vector3()
+                        .subVectors(ball2.position, ball1.position)
+                        .normalize();
+                    
+                    const relativeVelocity = new Vector3()
+                        .subVectors(data1.velocity, data2.velocity);
+                    
+                    const velocityAlongNormal = relativeVelocity.dot(normal);
+
+                    if (velocityAlongNormal > 0) return;
+
+                    const restitution = GameConfig.ball.restitution;
+                    const totalMass = data1.mass + data2.mass;
+                    
+                    const impulse = (-(1 + restitution) * velocityAlongNormal) / 
+                                    (1/data1.mass + 1/data2.mass);
+                    
+                    const impulseVector = normal.clone().multiplyScalar(impulse);
+
+                    data1.velocity.add(impulseVector.clone().multiplyScalar(1/data1.mass));
+                    data2.velocity.sub(impulseVector.clone().multiplyScalar(1/data2.mass));
+
+                    const overlap = minDistance - distance;
+                    const separation = normal.clone().multiplyScalar(overlap * 0.5);
+                    ball1.position.sub(separation);
+                    ball2.position.add(separation);
+
+                    this.applySpinCollision(ball1, ball2, normal, relativeVelocity);
+                }
+            }
+
+            applySpinCollision(ball1, ball2, normal, relativeVelocity) {
+                const tangent = new Vector3()
+                    .crossVectors(new Vector3(0, 1, 0), normal)
+                    .normalize();
+                
+                const velocityAlongTangent = relativeVelocity.dot(tangent);
+                
+                const friction = GameConfig.ball.friction;
+                const spinImpulse = velocityAlongTangent * friction * 0.3;
+                
+                const spinTorque1 = new Vector3()
+                    .crossVectors(new Vector3(0, -ball1.userData.radius, 0), tangent)
+                    .multiplyScalar(spinImpulse);
+                const spinTorque2 = new Vector3()
+                    .crossVectors(new Vector3(0, -ball2.userData.radius, 0), tangent.clone().negate())
+                    .multiplyScalar(spinImpulse);
+                
+                ball1.userData.angularVelocity.add(spinTorque1);
+                ball2.userData.angularVelocity.add(spinTorque2);
+            }
+
+            handleTableCollisions(balls, table) {
+                const tableLength = GameConfig.table.length / 2;
+                const tableWidth = GameConfig.table.width / 2;
+                const restitution = GameConfig.ball.restitution * 0.85;
+
+                balls.forEach(ball => {
+                    if (ball.userData.isPocketed) return;
+                    
+                    const data = ball.userData;
+                    const pos = ball.position;
+                    const radius = data.radius;
+
+                    if (pos.x + radius > tableLength) {
+                        pos.x = tableLength - radius;
+                        data.velocity.x = -data.velocity.x * restitution;
+                        this.applyCushionSpin(ball, new Vector3(-1, 0, 0));
+                    } else if (pos.x - radius < -tableLength) {
+                        pos.x = -tableLength + radius;
+                        data.velocity.x = -data.velocity.x * restitution;
+                        this.applyCushionSpin(ball, new Vector3(1, 0, 0));
+                    }
+
+                    if (pos.z + radius > tableWidth) {
+                        pos.z = tableWidth - radius;
+                        data.velocity.z = -data.velocity.z * restitution;
+                        this.applyCushionSpin(ball, new Vector3(0, 0, -1));
+                    } else if (pos.z - radius < -tableWidth) {
+                        pos.z = -tableWidth + radius;
+                        data.velocity.z = -data.velocity.z * restitution;
+                        this.applyCushionSpin(ball, new Vector3(0, 0, 1));
+                    }
+                });
+            }
+
+            applyCushionSpin(ball, normal) {
+                const data = ball.userData;
+                const tangent = new Vector3()
+                    .crossVectors(new Vector3(0, 1, 0), normal)
+                    .normalize();
+                
+                const velocityAlongTangent = data.velocity.dot(tangent);
+                const spinEffect = data.angularVelocity.dot(new Vector3(0, 1, 0)) * data.radius;
+                
+                const relativeVelocity = velocityAlongTangent - spinEffect;
+                const friction = GameConfig.ball.friction * 0.5;
+                
+                data.velocity.add(tangent.clone().multiplyScalar(-relativeVelocity * friction));
+                data.angularVelocity.y += relativeVelocity * friction * 10;
+            }
+
+            handlePockets(balls, table) {
+                const tableLength = GameConfig.table.length / 2;
+                const tableWidth = GameConfig.table.width / 2;
+                const pocketRadius = GameConfig.table.pocketRadius;
+
+                const pocketPositions = [
+                    {x: -tableLength, z: -tableWidth},
+                    {x: tableLength, z: -tableWidth},
+                    {x: -tableLength, z: tableWidth},
+                    {x: tableLength, z: tableWidth},
+                    {x: 0, z: -tableWidth},
+                    {x: 0, z: tableWidth}
+                ];
+
+                balls.forEach(ball => {
+                    if (ball.userData.isPocketed) return;
+                    
+                    const data = ball.userData;
+                    const pos = ball.position;
+
+                    pocketPositions.forEach(pocket => {
+                        const distance = Math.sqrt(
+                            Math.pow(pos.x - pocket.x, 2) + 
+                            Math.pow(pos.z - pocket.z, 2)
+                        );
+
+                        if (distance < pocketRadius * 0.8) {
+                            data.isPocketed = true;
+                            data.pocketedPosition = {x: pos.x, z: pos.z};
+                            data.velocity.set(0, 0, 0);
+                            data.angularVelocity.set(0, 0, 0);
+                            ball.visible = false;
+                        }
+                    });
+                });
+            }
+
+            checkBallsStopped(balls) {
+                return balls.every(ball => {
+                    if (ball.userData.isPocketed) return true;
+                    const velocity = ball.userData.velocity;
+                    const angularVelocity = ball.userData.angularVelocity;
+                    return velocity.length() < GameConfig.physics.velocityThreshold &&
+                           angularVelocity.length() < 0.01;
+                });
+            }
+        }
+
+        class RuleEngine {
+            constructor(gameType) {
+                this.gameType = gameType;
+                this.rules = GameRules[gameType];
+                this.shotHistory = [];
+                this.currentPlayerGroups = { 1: null, 2: null };
+                this.snookerState = {
+                    nextBallMustBe: 'red',
+                    redsRemaining: 15,
+                    colorsRemaining: ['yellow', 'green', 'brown', 'blue', 'pink', 'black'],
+                    scores: { 1: 0, 2: 0 },
+                    lastPottedColor: null
+                };
+            }
+
+            startNewShot() {
+                this.currentShot = {
+                    firstContact: null,
+                    pocketedBalls: [],
+                    isFoul: false,
+                    foulReason: null,
+                    whitePocketed: false,
+                    droveBallsToRail: 0
+                };
+            }
+
+            recordFirstContact(ballNumber) {
+                if (this.currentShot.firstContact === null) {
+                    this.currentShot.firstContact = ballNumber;
+                }
+            }
+
+            recordPocketedBall(ballNumber) {
+                if (!this.currentShot.pocketedBalls.includes(ballNumber)) {
+                    this.currentShot.pocketedBalls.push(ballNumber);
+                    if (ballNumber === 0) {
+                        this.currentShot.whitePocketed = true;
+                    }
+                }
+            }
+
+            evaluateShot(currentPlayer, whiteBallFirstContacted) {
+                const result = {
+                    isFoul: false,
+                    foulReason: null,
+                    continueTurn: false,
+                    ballInHand: false,
+                    penaltyPoints: 0,
+                    gameOver: false,
+                    winner: null
+                };
+
+                if (this.gameType === '8ball') {
+                    return this.evaluate8BallShot(currentPlayer, result);
+                } else if (this.gameType === '9ball') {
+                    return this.evaluate9BallShot(currentPlayer, result);
+                } else if (this.gameType === 'snooker') {
+                    return this.evaluateSnookerShot(currentPlayer, result);
+                }
+
+                return result;
+            }
+
+            evaluate8BallShot(currentPlayer, result) {
+                const rules = this.rules;
+                const shot = this.currentShot;
+                const isBreak = this.shotHistory.length === 0;
+
+                if (shot.whitePocketed) {
+                    result.isFoul = true;
+                    result.foulReason = '白球进袋';
+                    result.ballInHand = true;
+                }
+
+                const hasEightBall = shot.pocketedBalls.includes(8);
+                const playerGroup = this.currentPlayerGroups[currentPlayer];
+
+                if (hasEightBall) {
+                    if (isBreak) {
+                        result.continueTurn = true;
+                        return result;
+                    }
+
+                    if (playerGroup === null) {
+                        result.isFoul = true;
+                        result.foulReason = '黑八必须最后击打';
+                        result.gameOver = true;
+                        result.winner = currentPlayer === 1 ? 2 : 1;
+                        return result;
+                    }
+
+                    const groupBalls = playerGroup === 'solids' ? 
+                        this.rules.balls.solids : this.rules.balls.stripes;
+                    const allGroupPocketed = groupBalls.every(num => 
+                        this.isBallPocketedInHistory(num)
+                    );
+
+                    if (!allGroupPocketed) {
+                        result.isFoul = true;
+                        result.foulReason = '需先打完所有目标球';
+                        result.gameOver = true;
+                        result.winner = currentPlayer === 1 ? 2 : 1;
+                        return result;
+                    }
+
+                    if (!result.isFoul) {
+                        result.gameOver = true;
+                        result.winner = currentPlayer;
+                        return result;
+                    }
+                }
+
+                if (!result.isFoul && shot.firstContact !== null) {
+                    if (playerGroup !== null) {
+                        const groupBalls = playerGroup === 'solids' ? 
+                            this.rules.balls.solids : this.rules.balls.stripes;
+                        
+                        if (!groupBalls.includes(shot.firstContact) && shot.firstContact !== 8) {
+                            const opponentGroup = playerGroup === 'solids' ? 
+                                this.rules.balls.stripes : this.rules.balls.solids;
+                            
+                            if (opponentGroup.includes(shot.firstContact)) {
+                                result.isFoul = true;
+                                result.foulReason = '未先击中己方目标球';
+                                result.ballInHand = true;
+                            }
+                        }
+                    } else if (!isBreak) {
+                        if (shot.firstContact === 8) {
+                            result.isFoul = true;
+                            result.foulReason = '定色前不能先击打黑八';
+                            result.ballInHand = true;
+                        }
+                    }
+                }
+
+                if (!result.isFoul && shot.pocketedBalls.length > 0) {
+                    const validPockets = shot.pocketedBalls.filter(n => n !== 0);
+                    
+                    if (playerGroup === null && validPockets.length > 0) {
+                        const firstValid = validPockets[0];
+                        if (this.rules.balls.solids.includes(firstValid)) {
+                            this.currentPlayerGroups[currentPlayer] = 'solids';
+                            this.currentPlayerGroups[currentPlayer === 1 ? 2 : 1] = 'stripes';
+                        } else if (this.rules.balls.stripes.includes(firstValid)) {
+                            this.currentPlayerGroups[currentPlayer] = 'stripes';
+                            this.currentPlayerGroups[currentPlayer === 1 ? 2 : 1] = 'solids';
+                        }
+                    }
+
+                    if (playerGroup !== null) {
+                        const groupBalls = playerGroup === 'solids' ? 
+                            this.rules.balls.solids : this.rules.balls.stripes;
+                        
+                        const hasOwnBall = validPockets.some(n => groupBalls.includes(n));
+                        if (hasOwnBall) {
+                            result.continueTurn = true;
+                        }
+                    } else if (!isBreak) {
+                        result.continueTurn = true;
+                    } else if (isBreak && validPockets.length > 0) {
+                        result.continueTurn = true;
+                    }
+                }
+
+                if (isBreak && !result.isFoul && !result.continueTurn) {
+                    if (shot.pocketedBalls.length === 0) {
+                        result.isFoul = true;
+                        result.foulReason = '开球需有球进袋或4球碰库';
+                        result.ballInHand = true;
+                    }
+                }
+
+                this.shotHistory.push(shot);
+                return result;
+            }
+
+            evaluate9BallShot(currentPlayer, result) {
+                const shot = this.currentShot;
+
+                if (shot.whitePocketed) {
+                    result.isFoul = true;
+                    result.foulReason = '白球进袋';
+                    result.ballInHand = true;
+                }
+
+                const lowestNumber = this.getLowestNumberBallOnTable();
+                
+                if (!result.isFoul && shot.firstContact !== null && lowestNumber !== null) {
+                    if (shot.firstContact !== lowestNumber) {
+                        result.isFoul = true;
+                        result.foulReason = `需先击打${lowestNumber}号球`;
+                        result.ballInHand = true;
+                    }
+                }
+
+                const hasNineBall = shot.pocketedBalls.includes(9);
+                if (hasNineBall && !result.isFoul) {
+                    result.gameOver = true;
+                    result.winner = currentPlayer;
+                    return result;
+                }
+
+                if (!result.isFoul && shot.pocketedBalls.length > 0) {
+                    const validPockets = shot.pocketedBalls.filter(n => n !== 0);
+                    if (validPockets.length > 0) {
+                        result.continueTurn = true;
+                    }
+                }
+
+                this.shotHistory.push(shot);
+                return result;
+            }
+
+            evaluateSnookerShot(currentPlayer, result) {
+                const shot = this.currentShot;
+                const state = this.snookerState;
+
+                if (shot.whitePocketed) {
+                    result.isFoul = true;
+                    result.foulReason = '白球进袋';
+                    result.ballInHand = true;
+                    result.penaltyPoints = 4;
+                }
+
+                if (!result.isFoul && shot.firstContact !== null) {
+                    const requiredBalls = this.getRequiredBalls();
+                    const isRed = shot.firstContact >= 1 && shot.firstContact <= 15;
+                    const colorNumber = this.getColorNumberFromBallNumber(shot.firstContact);
+
+                    let hitValid = false;
+                    
+                    if (state.nextBallMustBe === 'red') {
+                        if (isRed) {
+                            hitValid = true;
+                        }
+                    } else if (state.nextBallMustBe === 'color') {
+                        if (colorNumber && !isRed) {
+                            hitValid = true;
+                        }
+                    } else {
+                        if (colorNumber === state.nextBallMustBe) {
+                            hitValid = true;
+                        }
+                    }
+
+                    if (!hitValid) {
+                        result.isFoul = true;
+                        result.foulReason = '未击中正确的目标球';
+                        result.ballInHand = true;
+                        
+                        let penaltyValue = 4;
+                        if (isRed) {
+                            penaltyValue = 4;
+                        } else if (colorNumber) {
+                            const colorRules = this.rules.balls.colorValues;
+                            penaltyValue = colorRules[colorNumber] || 4;
+                        }
+                        result.penaltyPoints = Math.max(penaltyValue, 4);
+                    }
+                }
+
+                if (!result.isFoul && shot.pocketedBalls.length > 0) {
+                    const pocketedWithoutWhite = shot.pocketedBalls.filter(n => n !== 0);
+                    
+                    pocketedWithoutWhite.forEach(ballNum => {
+                        const isRed = ballNum >= 1 && ballNum <= 15;
+                        const colorNumber = this.getColorNumberFromBallNumber(ballNum);
+
+                        if (isRed) {
+                            if (state.nextBallMustBe !== 'red') {
+                                result.isFoul = true;
+                                result.foulReason = '非红球阶段打进红球';
+                                result.ballInHand = true;
+                                result.penaltyPoints = 4;
+                            } else {
+                                state.scores[currentPlayer] += 1;
+                                state.redsRemaining--;
+                                state.nextBallMustBe = 'color';
+                                result.continueTurn = true;
+                            }
+                        } else if (colorNumber) {
+                            const colorRules = this.rules.balls.colorValues;
+                            const pointValue = colorRules[colorNumber] || 0;
+
+                            if (state.nextBallMustBe === 'red') {
+                                result.isFoul = true;
+                                result.foulReason = '红球阶段先打进彩球';
+                                result.ballInHand = true;
+                                result.penaltyPoints = Math.max(pointValue, 4);
+                            } else if (state.nextBallMustBe === 'color') {
+                                state.scores[currentPlayer] += pointValue;
+                                
+                                if (state.redsRemaining > 0) {
+                                    state.nextBallMustBe = 'red';
+                                    state.lastPottedColor = colorNumber;
+                                } else {
+                                    const colorOrder = ['yellow', 'green', 'brown', 'blue', 'pink', 'black'];
+                                    const currentIndex = colorOrder.indexOf(state.nextBallMustBe);
+                                    
+                                    if (state.nextBallMustBe === 'color') {
+                                        state.nextBallMustBe = 'yellow';
+                                    } else if (colorNumber === state.nextBallMustBe) {
+                                        const nextIndex = colorOrder.indexOf(colorNumber) + 1;
+                                        if (nextIndex < colorOrder.length) {
+                                            state.nextBallMustBe = colorOrder[nextIndex];
+                                        }
+                                    }
+                                }
+                                result.continueTurn = true;
+                            } else {
+                                if (colorNumber === state.nextBallMustBe) {
+                                    state.scores[currentPlayer] += pointValue;
+                                    const colorOrder = ['yellow', 'green', 'brown', 'blue', 'pink', 'black'];
+                                    const nextIndex = colorOrder.indexOf(colorNumber) + 1;
+                                    if (nextIndex < colorOrder.length) {
+                                        state.nextBallMustBe = colorOrder[nextIndex];
+                                    } else {
+                                        result.gameOver = true;
+                                        result.winner = state.scores[1] > state.scores[2] ? 1 : 2;
+                                        if (state.scores[1] === state.scores[2]) {
+                                            result.winner = null;
+                                        }
+                                    }
+                                    result.continueTurn = true;
+                                } else {
+                                    result.isFoul = true;
+                                    result.foulReason = '彩球阶段顺序错误';
+                                    result.ballInHand = true;
+                                    result.penaltyPoints = Math.max(pointValue, 4);
+                                }
+                            }
+                        }
+                    });
+                }
+
+                if (result.isFoul && result.penaltyPoints > 0) {
+                    const opponent = currentPlayer === 1 ? 2 : 1;
+                    state.scores[opponent] += result.penaltyPoints;
+                }
+
+                this.shotHistory.push(shot);
+                return result;
+            }
+
+            getRequiredBalls() {
+                const state = this.snookerState;
+                if (state.nextBallMustBe === 'red') {
+                    return Array.from({length: 15}, (_, i) => i + 1);
+                } else if (state.nextBallMustBe === 'color') {
+                    return [16, 17, 18, 19, 20, 21];
+                } else {
+                    const colorMap = {
+                        'yellow': 16, 'green': 17, 'brown': 18,
+                        'blue': 19, 'pink': 20, 'black': 21
+                    };
+                    return [colorMap[state.nextBallMustBe]];
+                }
+            }
+
+            getColorNumberFromBallNumber(ballNum) {
+                if (ballNum === 16) return 'yellow';
+                if (ballNum === 17) return 'green';
+                if (ballNum === 18) return 'brown';
+                if (ballNum === 19) return 'blue';
+                if (ballNum === 20) return 'pink';
+                if (ballNum === 21) return 'black';
+                return null;
+            }
+
+            isBallPocketedInHistory(ballNumber) {
+                return this.shotHistory.some(shot => 
+                    shot.pocketedBalls.includes(ballNumber)
+                );
+            }
+
+            getLowestNumberBallOnTable() {
+                const allPocketed = [];
+                this.shotHistory.forEach(shot => {
+                    allPocketed.push(...shot.pocketedBalls);
+                });
+                
+                for (let i = 1; i <= 9; i++) {
+                    if (!allPocketed.includes(i)) {
+                        return i;
+                    }
+                }
+                return null;
+            }
+
+            getPlayerGroup(player) {
+                return this.currentPlayerGroups[player];
+            }
+
+            getSnookerScores() {
+                return this.snookerState.scores;
+            }
+
+            getNextRequiredBall() {
+                const state = this.snookerState;
+                if (state.nextBallMustBe === 'red') return '红球';
+                if (state.nextBallMustBe === 'color') return '彩球';
+                
+                const names = {
+                    'yellow': '黄球', 'green': '绿球', 'brown': '咖啡球',
+                    'blue': '蓝球', 'pink': '粉球', 'black': '黑球'
+                };
+                return names[state.nextBallMustBe] || state.nextBallMustBe;
+            }
+        }
+
         class BilliardsGame {
             constructor() {
                 this.state = GameState.MENU;
@@ -476,26 +1181,31 @@
                 this.spin = 0;
                 this.hitPointX = 0;
                 this.hitPointY = 0;
-                this.cuePosition = new THREE.Vector3();
-                this.cueDirection = new THREE.Vector3();
+                this.cuePosition = new Vector3();
+                this.cueDirection = new Vector3();
                 this.whiteBall = null;
-                this.aimingTarget = null;
+                this.aimingLine = null;
                 this.raycaster = new THREE.Raycaster();
-                this.mouse = new THREE.Vector2();
+                this.mouse = new Vector2();
                 this.clock = new THREE.Clock();
                 this.lastTime = 0;
-                
+                this.physics = new PhysicsEngine();
+                this.ruleEngine = null;
+                this.pocketedThisShot = [];
+                this.firstContactMade = false;
+                this.scores = { 1: 0, 2: 0 };
+
                 this.init();
                 this.setupEventListeners();
             }
-            
+
             init() {
                 this.setupThreeJS();
                 this.setupLights();
                 this.setupCamera();
                 this.animate();
             }
-            
+
             setupThreeJS() {
                 this.scene = new THREE.Scene();
                 this.scene.background = new THREE.Color(0x1a1a2e);
@@ -513,46 +1223,46 @@
                 this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
                 this.renderer.toneMappingExposure = 1.0;
             }
-            
+
             setupLights() {
                 const ambientLight = new THREE.AmbientLight(
                     0xffffff, 
                     GameConfig.visuals.ambientLightIntensity
                 );
                 this.scene.add(ambientLight);
-                
-                const tableLight = new THREE.DirectionalLight(
+
+                const mainLight = new THREE.DirectionalLight(
                     0xffffff, 
                     GameConfig.visuals.tableLightIntensity
                 );
-                tableLight.position.set(0, 5, 0);
-                tableLight.castShadow = true;
-                tableLight.shadow.mapSize.width = 2048;
-                tableLight.shadow.mapSize.height = 2048;
-                tableLight.shadow.camera.near = 0.5;
-                tableLight.shadow.camera.far = 50;
-                tableLight.shadow.camera.left = -3;
-                tableLight.shadow.camera.right = 3;
-                tableLight.shadow.camera.top = 3;
-                tableLight.shadow.camera.bottom = -3;
-                this.scene.add(tableLight);
-                
-                const fillLight = new THREE.DirectionalLight(0x87CEEB, 0.3);
-                fillLight.position.set(-3, 2, -3);
+                mainLight.position.set(0, 5, 0);
+                mainLight.castShadow = true;
+                mainLight.shadow.mapSize.width = 2048;
+                mainLight.shadow.mapSize.height = 2048;
+                mainLight.shadow.camera.near = 0.5;
+                mainLight.shadow.camera.far = 50;
+                mainLight.shadow.camera.left = -3;
+                mainLight.shadow.camera.right = 3;
+                mainLight.shadow.camera.top = 3;
+                mainLight.shadow.camera.bottom = -3;
+                this.scene.add(mainLight);
+
+                const fillLight = new THREE.DirectionalLight(0x87CEEB, 0.4);
+                fillLight.position.set(-3, 3, -3);
                 this.scene.add(fillLight);
-                
-                const rimLight = new THREE.DirectionalLight(0xffa500, 0.2);
-                rimLight.position.set(3, 2, 3);
+
+                const rimLight = new THREE.DirectionalLight(0xffa500, 0.3);
+                rimLight.position.set(3, 3, 3);
                 this.scene.add(rimLight);
             }
-            
+
             setupCamera() {
                 const aspect = window.innerWidth / window.innerHeight;
-                this.camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 100);
+                this.camera = new THREE.PerspectiveCamera(50, aspect, 0.1, 100);
                 this.camera.position.set(0, 3, 4);
                 this.camera.lookAt(0, 0, 0);
             }
-            
+
             createTable() {
                 const tableGroup = new THREE.Group();
                 
@@ -560,37 +1270,30 @@
                 const tableWidth = GameConfig.table.width;
                 const tableHeight = GameConfig.table.height;
                 const railWidth = GameConfig.table.railWidth;
-                
-                const clothGeometry = new THREE.PlaneGeometry(
-                    tableLength, 
-                    tableWidth
-                );
+
+                const clothGeometry = new THREE.PlaneGeometry(tableLength, tableWidth);
                 const clothMaterial = new THREE.MeshStandardMaterial({
                     color: GameConfig.table.clothColor,
-                    roughness: 0.8,
-                    metalness: 0.1
+                    roughness: 0.85,
+                    metalness: 0.05
                 });
                 const cloth = new THREE.Mesh(clothGeometry, clothMaterial);
                 cloth.rotation.x = -Math.PI / 2;
                 cloth.position.y = tableHeight;
                 cloth.receiveShadow = true;
                 tableGroup.add(cloth);
-                
+
                 const railMaterial = new THREE.MeshStandardMaterial({
                     color: GameConfig.table.woodColor,
                     roughness: 0.7,
                     metalness: 0.1
                 });
-                
+
                 const railThickness = 0.1;
                 const railHeight = 0.08;
-                
+
                 const topRail = new THREE.Mesh(
-                    new THREE.BoxGeometry(
-                        tableLength + railWidth * 2, 
-                        railWidth, 
-                        railHeight
-                    ),
+                    new THREE.BoxGeometry(tableLength + railWidth * 2, railWidth, railHeight),
                     railMaterial
                 );
                 topRail.position.set(0, tableWidth / 2 + railWidth / 2, tableHeight + railHeight / 2);
@@ -598,17 +1301,13 @@
                 topRail.castShadow = true;
                 topRail.receiveShadow = true;
                 tableGroup.add(topRail);
-                
+
                 const bottomRail = topRail.clone();
                 bottomRail.position.set(0, -tableWidth / 2 - railWidth / 2, tableHeight + railHeight / 2);
                 tableGroup.add(bottomRail);
-                
+
                 const leftRail = new THREE.Mesh(
-                    new THREE.BoxGeometry(
-                        railWidth, 
-                        tableWidth, 
-                        railHeight
-                    ),
+                    new THREE.BoxGeometry(railWidth, tableWidth, railHeight),
                     railMaterial
                 );
                 leftRail.position.set(-tableLength / 2 - railWidth / 2, 0, tableHeight + railHeight / 2);
@@ -616,18 +1315,18 @@
                 leftRail.castShadow = true;
                 leftRail.receiveShadow = true;
                 tableGroup.add(leftRail);
-                
+
                 const rightRail = leftRail.clone();
                 rightRail.position.set(tableLength / 2 + railWidth / 2, 0, tableHeight + railHeight / 2);
                 tableGroup.add(rightRail);
-                
+
                 const pocketRadius = GameConfig.table.pocketRadius;
                 const pocketMaterial = new THREE.MeshStandardMaterial({
                     color: GameConfig.table.pocketColor,
                     roughness: 0.3,
                     metalness: 0.8
                 });
-                
+
                 const pocketPositions = [
                     {x: -tableLength / 2, y: -tableWidth / 2},
                     {x: tableLength / 2, y: -tableWidth / 2},
@@ -636,52 +1335,70 @@
                     {x: 0, y: -tableWidth / 2},
                     {x: 0, y: tableWidth / 2}
                 ];
-                
+
                 pocketPositions.forEach(pos => {
                     const pocketGeometry = new THREE.CylinderGeometry(
                         pocketRadius, 
                         pocketRadius * 0.8, 
-                        0.1, 
+                        0.15, 
                         16
                     );
                     const pocket = new THREE.Mesh(pocketGeometry, pocketMaterial);
-                    pocket.position.set(pos.x, tableHeight - 0.05, pos.y);
+                    pocket.position.set(pos.x, tableHeight - 0.075, pos.y);
                     pocket.rotation.x = Math.PI / 2;
                     tableGroup.add(pocket);
                 });
-                
+
                 const legMaterial = new THREE.MeshStandardMaterial({
                     color: GameConfig.table.woodColor,
                     roughness: 0.7,
                     metalness: 0.1
                 });
-                
+
                 const legPositions = [
                     {x: -tableLength / 2 + railWidth, y: -tableWidth / 2 + railWidth},
                     {x: tableLength / 2 - railWidth, y: -tableWidth / 2 + railWidth},
                     {x: -tableLength / 2 + railWidth, y: tableWidth / 2 - railWidth},
                     {x: tableLength / 2 - railWidth, y: tableWidth / 2 - railWidth}
                 ];
-                
+
                 legPositions.forEach(pos => {
-                    const legGeometry = new THREE.BoxGeometry(0.1, 0.1, tableHeight);
+                    const legGeometry = new THREE.BoxGeometry(0.12, 0.12, tableHeight);
                     const leg = new THREE.Mesh(legGeometry, legMaterial);
                     leg.position.set(pos.x, tableHeight / 2, pos.y);
                     leg.castShadow = true;
                     leg.receiveShadow = true;
                     tableGroup.add(leg);
                 });
+
+                const markingMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
                 
+                const headLine = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.002, tableWidth * 0.9, 0.002),
+                    markingMaterial
+                );
+                headLine.position.set(-tableLength / 4, tableHeight + 0.001, 0);
+                headLine.rotation.x = Math.PI / 2;
+                tableGroup.add(headLine);
+
+                const footSpot = new THREE.Mesh(
+                    new THREE.CircleGeometry(0.01, 16),
+                    markingMaterial
+                );
+                footSpot.position.set(tableLength / 4, tableHeight + 0.001, 0);
+                footSpot.rotation.x = -Math.PI / 2;
+                tableGroup.add(footSpot);
+
                 this.table = tableGroup;
                 this.scene.add(tableGroup);
             }
-            
+
             createBalls(gameType) {
                 this.balls = [];
                 const rules = GameRules[gameType];
                 const ballRadius = GameConfig.ball.radius;
                 const tableHeight = GameConfig.table.height;
-                
+
                 if (gameType === '8ball') {
                     this.create8BallRack(rules, ballRadius, tableHeight);
                 } else if (gameType === '9ball') {
@@ -689,19 +1406,19 @@
                 } else if (gameType === 'snooker') {
                     this.createSnookerRack(rules, ballRadius, tableHeight);
                 }
-                
+
                 const whiteBall = this.createBall(0, -GameConfig.table.length / 4, 0, tableHeight + ballRadius);
                 this.whiteBall = whiteBall;
                 this.balls.push(whiteBall);
             }
-            
+
             create8BallRack(rules, ballRadius, tableHeight) {
                 const rack = rules.rack;
                 const startX = GameConfig.table.length / 4;
                 const spacing = rack.spacing;
-                
-                const ballOrder = [1, 2, 3, 8, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15];
-                
+
+                const ballOrder = this.generate8BallRackOrder();
+
                 rack.positions.forEach((pos, index) => {
                     if (index < ballOrder.length) {
                         const x = startX + pos.row * spacing;
@@ -716,14 +1433,52 @@
                     }
                 });
             }
-            
+
+            generate8BallRackOrder() {
+                const solids = [1, 2, 3, 4, 5, 6, 7];
+                const stripes = [9, 10, 11, 12, 13, 14, 15];
+                
+                this.shuffleArray(solids);
+                this.shuffleArray(stripes);
+
+                const order = [];
+                order[0] = 1;
+                order[4] = 8;
+                order[8] = stripes[0];
+                order[12] = solids[1];
+
+                let solidIndex = 2;
+                let stripeIndex = 1;
+
+                for (let i = 1; i < 15; i++) {
+                    if (order[i] === undefined) {
+                        if (i % 2 === 0 && solidIndex < solids.length) {
+                            order[i] = solids[solidIndex++];
+                        } else if (stripeIndex < stripes.length) {
+                            order[i] = stripes[stripeIndex++];
+                        } else if (solidIndex < solids.length) {
+                            order[i] = solids[solidIndex++];
+                        }
+                    }
+                }
+
+                return order;
+            }
+
+            shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+
             create9BallRack(rules, ballRadius, tableHeight) {
                 const rack = rules.rack;
                 const startX = GameConfig.table.length / 4;
                 const spacing = rack.spacing;
-                
+
                 const ballOrder = [1, 2, 3, 9, 4, 5, 6, 7, 8];
-                
+
                 rack.positions.forEach((pos, index) => {
                     if (index < ballOrder.length) {
                         const x = startX + pos.row * spacing;
@@ -738,19 +1493,19 @@
                     }
                 });
             }
-            
+
             createSnookerRack(rules, ballRadius, tableHeight) {
                 const redStartX = GameConfig.table.length / 4;
-                const spacing = 0.057;
-                
+                const spacing = 0.0575;
+                let redNumber = 1;
+
                 for (let row = 0; row < 5; row++) {
                     for (let col = -row; col <= row; col += 2) {
                         const x = redStartX + row * spacing;
                         const y = col * (spacing * Math.sqrt(3) / 2);
-                        const ballNumber = row * 3 + (col + row) / 2 + 1;
-                        if (ballNumber <= 15) {
+                        if (redNumber <= 15) {
                             const ball = this.createBall(
-                                ballNumber, 
+                                redNumber++, 
                                 x, 
                                 y, 
                                 tableHeight + ballRadius
@@ -759,10 +1514,10 @@
                         }
                     }
                 }
-                
+
                 const colorPositions = rules.rack.colorPositions;
                 const colorBalls = rules.balls.colors;
-                
+
                 Object.entries(colorBalls).forEach(([colorName, ballNumber]) => {
                     const pos = colorPositions[colorName];
                     if (pos) {
@@ -776,135 +1531,167 @@
                     }
                 });
             }
-            
+
             createBall(number, x, y, z) {
                 const radius = GameConfig.ball.radius;
                 const geometry = new THREE.SphereGeometry(radius, 64, 64);
-                
+
                 const color = BallColors[number] || 0xffffff;
                 const material = new THREE.MeshPhysicalMaterial({
                     color: color,
-                    roughness: 0.1,
+                    roughness: 0.05,
                     metalness: 0.1,
-                    clearcoat: 0.8,
-                    clearcoatRoughness: 0.2,
-                    reflectivity: GameConfig.visuals.ballReflection,
-                    shininess: GameConfig.visuals.ballShininess
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.1,
+                    reflectivity: GameConfig.visuals.ballReflection
                 });
-                
+
                 const ball = new THREE.Mesh(geometry, material);
                 ball.position.set(x, z, y);
                 ball.castShadow = true;
                 ball.receiveShadow = true;
-                
+
                 ball.userData = {
                     number: number,
-                    velocity: new THREE.Vector3(),
-                    angularVelocity: new THREE.Vector3(),
+                    velocity: new Vector3(),
+                    angularVelocity: new Vector3(),
                     isPocketed: false,
                     isWhite: number === 0,
                     isRed: number >= 1 && number <= 15,
                     isColor: number >= 16,
                     mass: GameConfig.ball.mass,
-                    radius: radius
+                    radius: radius,
+                    isSliding: true,
+                    pocketedPosition: null
                 };
-                
+
                 if (number > 0 && number <= 15) {
                     this.addBallNumber(ball, number);
                 }
-                
+
                 this.scene.add(ball);
                 return ball;
             }
-            
+
             addBallNumber(ball, number) {
                 const canvas = document.createElement('canvas');
-                canvas.width = 128;
-                canvas.height = 128;
-                const context = canvas.getContext('2d');
-                
-                context.fillStyle = number <= 8 ? '#ffffff' : '#000000';
-                context.beginPath();
-                context.arc(64, 64, 40, 0, Math.PI * 2);
-                context.fill();
-                
-                context.fillStyle = number <= 8 ? '#000000' : '#ffffff';
-                context.font = 'bold 40px Arial';
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.fillText(number.toString(), 64, 64);
-                
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = number <= 8 ? '#ffffff' : '#000000';
+                ctx.beginPath();
+                ctx.arc(128, 128, 80, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = number <= 8 ? '#000000' : '#ffffff';
+                ctx.font = 'bold 80px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(number.toString(), 128, 128);
+
                 const texture = new THREE.CanvasTexture(canvas);
                 const material = new THREE.MeshBasicMaterial({
                     map: texture,
                     transparent: true
                 });
-                
-                const numberGeometry = new THREE.PlaneGeometry(0.03, 0.03);
-                
+
+                const numberGeometry = new THREE.PlaneGeometry(0.035, 0.035);
+
                 const numberMesh1 = new THREE.Mesh(numberGeometry, material);
-                numberMesh1.position.z = GameConfig.ball.radius * 0.99;
-                
+                numberMesh1.position.z = radius * 0.99;
+
                 const numberMesh2 = new THREE.Mesh(numberGeometry, material);
-                numberMesh2.position.z = -GameConfig.ball.radius * 0.99;
+                numberMesh2.position.z = -radius * 0.99;
                 numberMesh2.rotation.y = Math.PI;
-                
+
                 ball.add(numberMesh1);
                 ball.add(numberMesh2);
             }
-            
+
             createCue() {
                 const cueGroup = new THREE.Group();
-                
+
                 const cueLength = GameConfig.cue.length;
                 const tipRadius = GameConfig.cue.tipRadius;
-                const buttRadius = tipRadius * 2.5;
-                
+                const buttRadius = tipRadius * 2.8;
+
                 const cueGeometry = new THREE.CylinderGeometry(
-                    buttRadius, 
-                    tipRadius, 
-                    cueLength, 
+                    buttRadius,
+                    tipRadius,
+                    cueLength,
                     32
                 );
-                
+
                 const cueMaterial = new THREE.MeshStandardMaterial({
                     color: GameConfig.cue.color,
-                    roughness: 0.6,
+                    roughness: 0.55,
                     metalness: 0.1
                 });
-                
+
                 const cueMesh = new THREE.Mesh(cueGeometry, cueMaterial);
                 cueMesh.rotation.z = Math.PI / 2;
                 cueMesh.position.x = cueLength / 2;
                 cueMesh.castShadow = true;
                 cueMesh.receiveShadow = true;
                 cueGroup.add(cueMesh);
-                
+
                 const tipGeometry = new THREE.CylinderGeometry(
-                    tipRadius * 0.8, 
-                    tipRadius, 
-                    0.02, 
+                    tipRadius * 0.75,
+                    tipRadius,
+                    0.025,
                     32
                 );
                 const tipMaterial = new THREE.MeshStandardMaterial({
                     color: 0x111111,
-                    roughness: 0.9
+                    roughness: 0.95
                 });
                 const tipMesh = new THREE.Mesh(tipGeometry, tipMaterial);
                 tipMesh.rotation.z = Math.PI / 2;
-                tipMesh.position.x = cueLength - 0.01;
+                tipMesh.position.x = cueLength - 0.0125;
                 cueGroup.add(tipMesh);
-                
+
+                const wrapGeometry = new THREE.CylinderGeometry(
+                    buttRadius * 0.98,
+                    buttRadius,
+                    0.35,
+                    32
+                );
+                const wrapMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x2d1f1a,
+                    roughness: 0.85
+                });
+                const wrapMesh = new THREE.Mesh(wrapGeometry, wrapMaterial);
+                wrapMesh.rotation.z = Math.PI / 2;
+                wrapMesh.position.x = -0.1;
+                cueGroup.add(wrapMesh);
+
                 this.cue = cueGroup;
                 this.scene.add(cueGroup);
             }
-            
+
+            createAimingLine() {
+                const lineMaterial = new THREE.LineDashedMaterial({
+                    color: 0xffffff,
+                    linewidth: 2,
+                    dashSize: 0.05,
+                    gapSize: 0.03,
+                    transparent: true,
+                    opacity: 0.6
+                });
+
+                const lineGeometry = new THREE.BufferGeometry();
+                this.aimingLine = new THREE.Line(lineGeometry, lineMaterial);
+                this.aimingLine.computeLineDistances();
+                this.scene.add(this.aimingLine);
+            }
+
             setupEventListeners() {
                 window.addEventListener('resize', () => this.onWindowResize());
                 document.addEventListener('mousemove', (e) => this.onMouseMove(e));
                 document.addEventListener('keydown', (e) => this.onKeyDown(e));
                 document.addEventListener('keyup', (e) => this.onKeyUp(e));
-                
+
                 document.querySelectorAll('.game-type-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         document.querySelectorAll('.game-type-btn').forEach(b => {
@@ -915,80 +1702,81 @@
                         document.getElementById('start-game-btn').disabled = false;
                     });
                 });
-                
+
                 document.getElementById('start-game-btn').addEventListener('click', () => {
                     this.startGame();
                 });
-                
+
                 document.getElementById('power-slider').addEventListener('input', (e) => {
                     this.power = parseInt(e.target.value);
                     document.getElementById('power-value').textContent = `${this.power}%`;
+                    document.getElementById('power-fill').style.width = `${this.power}%`;
                 });
-                
+
                 document.getElementById('angle-slider').addEventListener('input', (e) => {
                     this.angle = parseInt(e.target.value);
                     document.getElementById('angle-value').textContent = `${this.angle}°`;
                 });
-                
+
                 document.getElementById('spin-slider').addEventListener('input', (e) => {
                     this.spin = parseInt(e.target.value);
                     document.getElementById('spin-value').textContent = `${this.spin}°`;
                 });
-                
+
                 const hitPoint = document.getElementById('hit-point');
                 const hitPointContainer = hitPoint.parentElement;
-                
+
                 hitPointContainer.addEventListener('click', (e) => {
                     const rect = hitPointContainer.getBoundingClientRect();
                     const x = e.clientX - rect.left;
                     const y = e.clientY - rect.top;
-                    
+
                     const centerX = rect.width / 2;
                     const centerY = rect.height / 2;
-                    
+
                     const dx = x - centerX;
                     const dy = y - centerY;
                     const distance = Math.sqrt(dx * dx + dy * dy);
-                    const maxDistance = rect.width / 2 - 8;
-                    
+                    const maxDistance = rect.width / 2 - 10;
+
                     if (distance > maxDistance) {
                         const angle = Math.atan2(dy, dx);
                         hitPoint.style.left = `${centerX + Math.cos(angle) * maxDistance}px`;
                         hitPoint.style.top = `${centerY + Math.sin(angle) * maxDistance}px`;
-                        this.hitPointX = (Math.cos(angle) * maxDistance) / maxDistance * 0.8;
-                        this.hitPointY = (Math.sin(angle) * maxDistance) / maxDistance * 0.8;
+                        this.hitPointX = (Math.cos(angle) * maxDistance) / maxDistance * 0.85;
+                        this.hitPointY = (Math.sin(angle) * maxDistance) / maxDistance * 0.85;
                     } else {
                         hitPoint.style.left = `${x}px`;
                         hitPoint.style.top = `${y}px`;
-                        this.hitPointX = dx / maxDistance * 0.8;
-                        this.hitPointY = dy / maxDistance * 0.8;
+                        this.hitPointX = dx / maxDistance * 0.85;
+                        this.hitPointY = dy / maxDistance * 0.85;
                     }
                 });
-                
+
                 document.querySelectorAll('[data-preset]').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const preset = btn.dataset.preset;
                         this.applyPreset(preset);
                     });
                 });
-                
+
                 document.getElementById('pause-btn').addEventListener('click', () => {
                     this.togglePause();
                 });
-                
+
                 document.getElementById('restart-btn').addEventListener('click', () => {
                     this.restartGame();
                 });
             }
-            
+
             applyPreset(preset) {
                 const hitPoint = document.getElementById('hit-point');
                 const container = hitPoint.parentElement;
                 const centerX = container.offsetWidth / 2;
                 const centerY = container.offsetHeight / 2;
-                const offset = 20;
-                
-                switch(preset) {
+                const offset = 22;
+
+                switch (preset) {
                     case 'center':
                         hitPoint.style.left = `${centerX}px`;
                         hitPoint.style.top = `${centerY}px`;
@@ -999,62 +1787,99 @@
                         hitPoint.style.left = `${centerX}px`;
                         hitPoint.style.top = `${centerY - offset}px`;
                         this.hitPointX = 0;
-                        this.hitPointY = -0.5;
+                        this.hitPointY = -0.55;
                         break;
                     case 'low':
                         hitPoint.style.left = `${centerX}px`;
                         hitPoint.style.top = `${centerY + offset}px`;
                         this.hitPointX = 0;
-                        this.hitPointY = 0.5;
+                        this.hitPointY = 0.55;
                         break;
                     case 'left':
                         hitPoint.style.left = `${centerX - offset}px`;
                         hitPoint.style.top = `${centerY}px`;
-                        this.hitPointX = -0.5;
+                        this.hitPointX = -0.55;
                         this.hitPointY = 0;
                         break;
                     case 'right':
                         hitPoint.style.left = `${centerX + offset}px`;
                         hitPoint.style.top = `${centerY}px`;
-                        this.hitPointX = 0.5;
+                        this.hitPointX = 0.55;
                         this.hitPointY = 0;
                         break;
                     case 'stop':
                         hitPoint.style.left = `${centerX}px`;
-                        hitPoint.style.top = `${centerY + offset * 1.5}px`;
+                        hitPoint.style.top = `${centerY + offset * 1.6}px`;
                         this.hitPointX = 0;
-                        this.hitPointY = 0.8;
+                        this.hitPointY = 0.85;
                         break;
                 }
             }
-            
+
             onWindowResize() {
                 this.camera.aspect = window.innerWidth / window.innerHeight;
                 this.camera.updateProjectionMatrix();
                 this.renderer.setSize(window.innerWidth, window.innerHeight);
             }
-            
+
             onMouseMove(e) {
+                if (this.state === GameState.BALL_IN_HAND) {
+                    this.handleBallInHandMove(e);
+                    return;
+                }
+
                 if (this.state !== GameState.AIMING && this.state !== GameState.PULLING) return;
-                
+
                 this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-                
+
                 if (this.state === GameState.AIMING) {
                     this.updateAiming();
                 } else if (this.state === GameState.PULLING) {
                     this.updatePulling(e);
                 }
             }
-            
+
+            handleBallInHandMove(e) {
+                if (!this.whiteBall) return;
+
+                this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+
+                const tablePlane = new THREE.Plane(
+                    new Vector3(0, 1, 0),
+                    -GameConfig.table.height
+                );
+                const intersectPoint = new Vector3();
+                this.raycaster.ray.intersectPlane(tablePlane, intersectPoint);
+
+                if (intersectPoint) {
+                    const tableLength = GameConfig.table.length / 2 - GameConfig.ball.radius * 2;
+                    const tableWidth = GameConfig.table.width / 2 - GameConfig.ball.radius * 2;
+
+                    intersectPoint.x = Math.max(-tableLength, Math.min(tableLength, intersectPoint.x));
+                    intersectPoint.z = Math.max(-tableWidth, Math.min(tableWidth, intersectPoint.z));
+
+                    this.whiteBall.position.x = intersectPoint.x;
+                    this.whiteBall.position.z = intersectPoint.z;
+                }
+            }
+
             onKeyDown(e) {
                 if (e.key === 'Control' && !e.repeat) {
-                    if (this.state === GameState.AIMING) {
+                    if (this.state === GameState.BALL_IN_HAND) {
+                        this.state = GameState.AIMING;
+                        this.whiteBall.userData.velocity.set(0, 0, 0);
+                        this.showMessage('球已放置', '可以开始瞄准');
+                        setTimeout(() => this.hideMessage(), 1500);
+                    } else if (this.state === GameState.AIMING) {
                         this.startPulling();
                     }
                 }
             }
-            
+
             onKeyUp(e) {
                 if (e.key === 'Control') {
                     if (this.state === GameState.PULLING) {
@@ -1062,344 +1887,292 @@
                     }
                 }
             }
-            
+
             updateAiming() {
                 if (!this.whiteBall || !this.cue) return;
-                
+
                 this.raycaster.setFromCamera(this.mouse, this.camera);
-                
+
                 const tablePlane = new THREE.Plane(
-                    new THREE.Vector3(0, 1, 0), 
+                    new Vector3(0, 1, 0),
                     -GameConfig.table.height
                 );
-                const intersectPoint = new THREE.Vector3();
+                const intersectPoint = new Vector3();
                 this.raycaster.ray.intersectPlane(tablePlane, intersectPoint);
-                
+
                 if (intersectPoint) {
                     const whiteBallPos = this.whiteBall.position.clone();
-                    const direction = new THREE.Vector3()
+                    const direction = new Vector3()
                         .subVectors(intersectPoint, whiteBallPos)
                         .normalize();
-                    
+
                     this.cueDirection.copy(direction);
-                    
-                    const cueOffset = 0.3;
+
+                    const cueOffset = 0.35;
                     const cuePosition = whiteBallPos.clone()
                         .sub(direction.clone().multiplyScalar(cueOffset));
-                    
+
                     this.cue.position.copy(cuePosition);
                     this.cue.lookAt(whiteBallPos);
                     this.cue.rotation.z += Math.PI / 2;
-                    
+
                     const angleRad = THREE.MathUtils.degToRad(this.angle);
                     this.cue.rotation.x = angleRad;
-                    
+
                     const spinRad = THREE.MathUtils.degToRad(this.spin);
-                    this.cue.rotation.z += spinRad;
+                    this.cue.rotation.z += spinRad * 0.15;
+
+                    this.updateAimingLine(whiteBallPos, direction);
                 }
             }
-            
+
+            updateAimingLine(startPos, direction) {
+                if (!this.aimingLine) return;
+
+                const maxDistance = 3;
+                const endPos = startPos.clone().add(direction.clone().multiplyScalar(maxDistance));
+
+                const points = [startPos.clone(), endPos];
+                const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                this.aimingLine.geometry.dispose();
+                this.aimingLine.geometry = geometry;
+                this.aimingLine.computeLineDistances();
+            }
+
             startPulling() {
                 this.state = GameState.PULLING;
                 this.isPulling = true;
                 this.pullStartY = this.mouse.y;
                 this.pullDistance = 0;
+
+                if (this.aimingLine) {
+                    this.aimingLine.visible = false;
+                }
             }
-            
+
             updatePulling(e) {
                 if (!this.whiteBall || !this.cue) return;
-                
+
                 const deltaY = this.mouse.y - this.pullStartY;
                 this.pullDistance = Math.max(0, Math.min(
-                    deltaY * GameConfig.cue.pullSpeed * 10,
+                    deltaY * GameConfig.cue.pullSpeed * 12,
                     GameConfig.cue.maxPullDistance
                 ));
-                
+
                 const whiteBallPos = this.whiteBall.position.clone();
-                const cueOffset = 0.3 + this.pullDistance;
+                const cueOffset = 0.35 + this.pullDistance;
                 const cuePosition = whiteBallPos.clone()
                     .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
-                
+
                 this.cue.position.copy(cuePosition);
                 this.cue.lookAt(whiteBallPos);
                 this.cue.rotation.z += Math.PI / 2;
-                
+
                 const angleRad = THREE.MathUtils.degToRad(this.angle);
                 this.cue.rotation.x = angleRad;
-                
+
                 const spinRad = THREE.MathUtils.degToRad(this.spin);
-                this.cue.rotation.z += spinRad;
-                
+                this.cue.rotation.z += spinRad * 0.15;
+
                 const effectivePower = (this.pullDistance / GameConfig.cue.maxPullDistance) * this.power;
                 document.getElementById('power-value').textContent = `${Math.round(effectivePower)}%`;
-                
-                if (this.pullDistance >= GameConfig.cue.maxPullDistance * 0.95) {
+                document.getElementById('power-fill').style.width = `${effectivePower}%`;
+
+                if (this.pullDistance >= GameConfig.cue.maxPullDistance * 0.98) {
                     this.shoot();
                 }
             }
-            
+
             shoot() {
                 if (!this.whiteBall || this.state !== GameState.PULLING) return;
-                
+
                 this.state = GameState.SHOOTING;
                 this.isPulling = false;
-                
+
+                if (this.ruleEngine) {
+                    this.ruleEngine.startNewShot();
+                }
+                this.pocketedThisShot = [];
+                this.firstContactMade = false;
+
                 const effectivePower = (this.pullDistance / GameConfig.cue.maxPullDistance) * (this.power / 100);
                 const shotPower = effectivePower * GameConfig.cue.shotPowerMultiplier;
-                
+
                 const velocity = this.cueDirection.clone()
                     .multiplyScalar(shotPower);
-                
+
                 const angleRad = THREE.MathUtils.degToRad(this.angle);
-                velocity.y = Math.sin(angleRad) * shotPower * 0.3;
-                
+                if (angleRad !== 0) {
+                    velocity.y = Math.sin(angleRad) * shotPower * 0.35;
+                }
+
                 this.whiteBall.userData.velocity.copy(velocity);
-                
-                const spin = new THREE.Vector3(
-                    this.hitPointY * 10,
-                    this.hitPointX * 10,
+
+                const spinMultiplier = 12;
+                const spin = new Vector3(
+                    -this.hitPointY * spinMultiplier,
+                    this.hitPointX * spinMultiplier * 0.8,
                     0
                 );
+
+                const spinRad = THREE.MathUtils.degToRad(this.spin);
+                if (spinRad !== 0) {
+                    spin.y += spinRad * 8;
+                }
+
                 this.whiteBall.userData.angularVelocity.copy(spin);
-                
-                this.ballsMoving = true;
-                
+                this.whiteBall.userData.isSliding = true;
+
+                this.cue.visible = false;
+
                 setTimeout(() => {
                     this.state = GameState.BALLS_MOVING;
-                }, 100);
+                }, 150);
             }
-            
+
             updatePhysics(deltaTime) {
                 if (this.state !== GameState.BALLS_MOVING) return;
-                
-                const dt = Math.min(deltaTime, 0.05);
-                const balls = this.balls.filter(b => !b.userData.isPocketed);
-                let allStopped = true;
-                
-                balls.forEach(ball => {
-                    const data = ball.userData;
-                    
-                    if (data.velocity.length() > 0.001) {
-                        allStopped = false;
-                        
-                        const friction = GameConfig.ball.rollingResistance;
-                        data.velocity.multiplyScalar(1 - friction);
-                        
-                        ball.position.add(data.velocity.clone().multiplyScalar(dt));
-                        
-                        const rotationAxis = new THREE.Vector3()
-                            .crossVectors(new THREE.Vector3(0, 1, 0), data.velocity)
-                            .normalize();
-                        const rotationAngle = data.velocity.length() * dt / data.radius;
-                        ball.rotateOnWorldAxis(rotationAxis, rotationAngle);
-                        
-                        this.checkCollisions(ball, balls);
-                        this.checkTableBoundaries(ball);
-                        this.checkPockets(ball);
-                    }
-                    
-                    if (data.angularVelocity.length() > 0.001) {
-                        data.angularVelocity.multiplyScalar(GameConfig.ball.spinDecay);
-                    }
-                });
-                
+
+                const allStopped = this.physics.update(this.balls, this.table, deltaTime);
+
+                this.checkFirstContact();
+                this.checkPocketedBalls();
+
                 if (allStopped) {
                     this.ballsMoving = false;
+                    this.evaluateShotResult();
+                }
+            }
+
+            checkFirstContact() {
+                if (this.firstContactMade || !this.whiteBall) return;
+
+                const whiteVel = this.whiteBall.userData.velocity;
+                if (whiteVel.length() < 0.05) return;
+
+                const activeBalls = this.balls.filter(b => 
+                    !b.userData.isPocketed && b !== this.whiteBall
+                );
+
+                for (const ball of activeBalls) {
+                    const distance = this.whiteBall.position.distanceTo(ball.position);
+                    const minDist = this.whiteBall.userData.radius + ball.userData.radius + 0.001;
+
+                    if (distance <= minDist) {
+                        this.firstContactMade = true;
+                        if (this.ruleEngine) {
+                            this.ruleEngine.recordFirstContact(ball.userData.number);
+                        }
+                        break;
+                    }
+                }
+            }
+
+            checkPocketedBalls() {
+                this.balls.forEach(ball => {
+                    if (ball.userData.isPocketed) {
+                        const ballNum = ball.userData.number;
+                        if (!this.pocketedThisShot.includes(ballNum)) {
+                            this.pocketedThisShot.push(ballNum);
+                            if (this.ruleEngine) {
+                                this.ruleEngine.recordPocketedBall(ballNum);
+                            }
+                        }
+                    }
+                });
+            }
+
+            evaluateShotResult() {
+                if (!this.ruleEngine) {
                     this.state = GameState.AIMING;
                     this.resetCuePosition();
-                    this.checkGameRules();
+                    return;
                 }
-            }
-            
-            checkCollisions(ball1, balls) {
-                const data1 = ball1.userData;
-                
-                balls.forEach(ball2 => {
-                    if (ball1 === ball2 || ball2.userData.isPocketed) return;
-                    
-                    const data2 = ball2.userData;
-                    const distance = ball1.position.distanceTo(ball2.position);
-                    const minDistance = data1.radius + data2.radius;
-                    
-                    if (distance < minDistance) {
-                        const normal = new THREE.Vector3()
-                            .subVectors(ball2.position, ball1.position)
-                            .normalize();
-                        
-                        const relativeVelocity = new THREE.Vector3()
-                            .subVectors(data1.velocity, data2.velocity);
-                        
-                        const velocityAlongNormal = relativeVelocity.dot(normal);
-                        
-                        if (velocityAlongNormal > 0) return;
-                        
-                        const restitution = GameConfig.ball.restitution;
-                        const totalMass = data1.mass + data2.mass;
-                        const impulse = (-(1 + restitution) * velocityAlongNormal) / 
-                                        (1/data1.mass + 1/data2.mass);
-                        
-                        const impulseVector = normal.clone().multiplyScalar(impulse);
-                        
-                        data1.velocity.add(impulseVector.clone().multiplyScalar(1/data1.mass));
-                        data2.velocity.sub(impulseVector.clone().multiplyScalar(1/data2.mass));
-                        
-                        const overlap = minDistance - distance;
-                        const separation = normal.clone().multiplyScalar(overlap * 0.5);
-                        ball1.position.sub(separation);
-                        ball2.position.add(separation);
-                        
-                        this.addSpinEffect(ball1, ball2, normal);
+
+                const result = this.ruleEngine.evaluateShot(this.currentPlayer, this.firstContactMade);
+
+                if (result.gameOver) {
+                    this.state = GameState.GAME_OVER;
+                    if (result.winner) {
+                        this.showMessage('游戏结束!', `玩家${result.winner}获胜!`);
+                    } else {
+                        this.showMessage('游戏结束!', '平局!');
                     }
-                });
-            }
-            
-            addSpinEffect(ball1, ball2, normal) {
-                const spin1 = ball1.userData.angularVelocity;
-                const spin2 = ball2.userData.angularVelocity;
-                
-                const tangential = new THREE.Vector3()
-                    .crossVectors(new THREE.Vector3(0, 1, 0), normal)
-                    .normalize();
-                
-                const friction = GameConfig.ball.friction;
-                
-                ball1.userData.angularVelocity.add(
-                    tangential.clone().multiplyScalar(
-                        ball2.userData.velocity.dot(tangential) * friction * 0.1
-                    )
-                );
-                
-                ball2.userData.angularVelocity.add(
-                    tangential.clone().multiplyScalar(
-                        ball1.userData.velocity.dot(tangential) * friction * 0.1
-                    )
-                );
-            }
-            
-            checkTableBoundaries(ball) {
-                const data = ball.userData;
-                const pos = ball.position;
-                const tableLength = GameConfig.table.length / 2;
-                const tableWidth = GameConfig.table.width / 2;
-                const restitution = GameConfig.ball.restitution * 0.8;
-                
-                if (pos.x + data.radius > tableLength) {
-                    pos.x = tableLength - data.radius;
-                    data.velocity.x = -data.velocity.x * restitution;
-                } else if (pos.x - data.radius < -tableLength) {
-                    pos.x = -tableLength + data.radius;
-                    data.velocity.x = -data.velocity.x * restitution;
+                    return;
                 }
-                
-                if (pos.z + data.radius > tableWidth) {
-                    pos.z = tableWidth - data.radius;
-                    data.velocity.z = -data.velocity.z * restitution;
-                } else if (pos.z - data.radius < -tableWidth) {
-                    pos.z = -tableWidth + data.radius;
-                    data.velocity.z = -data.velocity.z * restitution;
-                }
-            }
-            
-            checkPockets(ball) {
-                const data = ball.userData;
-                const pos = ball.position;
-                const tableLength = GameConfig.table.length / 2;
-                const tableWidth = GameConfig.table.width / 2;
-                const pocketRadius = GameConfig.table.pocketRadius;
-                
-                const pocketPositions = [
-                    {x: -tableLength, z: -tableWidth},
-                    {x: tableLength, z: -tableWidth},
-                    {x: -tableLength, z: tableWidth},
-                    {x: tableLength, z: tableWidth},
-                    {x: 0, z: -tableWidth},
-                    {x: 0, z: tableWidth}
-                ];
-                
-                pocketPositions.forEach(pocket => {
-                    const distance = Math.sqrt(
-                        Math.pow(pos.x - pocket.x, 2) + 
-                        Math.pow(pos.z - pocket.z, 2)
-                    );
+
+                this.updateScoreDisplay();
+
+                if (result.isFoul) {
+                    this.showMessage('犯规!', result.foulReason || '');
                     
-                    if (distance < pocketRadius && data.velocity.length() > 0.1) {
-                        this.pocketBall(ball);
+                    if (result.ballInHand) {
+                        setTimeout(() => {
+                            this.resetWhiteBall();
+                            this.state = GameState.BALL_IN_HAND;
+                            this.showMessage('手中球', '点击桌面放置白球');
+                            this.hideMessageAfter(3000);
+                        }, 1500);
+                    } else {
+                        setTimeout(() => {
+                            this.switchPlayer();
+                            this.state = GameState.AIMING;
+                            this.resetCuePosition();
+                        }, 1500);
                     }
-                });
+                } else if (result.continueTurn) {
+                    this.state = GameState.AIMING;
+                    this.resetCuePosition();
+                    
+                    if (this.pocketedThisShot.length > 0) {
+                        this.showMessage('进球!', '继续击球');
+                        setTimeout(() => this.hideMessage(), 1500);
+                    }
+                } else {
+                    this.switchPlayer();
+                    this.state = GameState.AIMING;
+                    this.resetCuePosition();
+                }
             }
-            
-            pocketBall(ball) {
-                const data = ball.userData;
-                data.isPocketed = true;
-                data.velocity.set(0, 0, 0);
-                data.angularVelocity.set(0, 0, 0);
-                
-                ball.visible = false;
-                
-                console.log(`球 ${data.number} 进袋了！`);
+
+            updateScoreDisplay() {
+                if (this.selectedGameType === 'snooker' && this.ruleEngine) {
+                    const scores = this.ruleEngine.getSnookerScores();
+                    document.getElementById('snooker-player1').textContent = scores[1];
+                    document.getElementById('snooker-player2').textContent = scores[2];
+                    document.getElementById('required-ball').textContent = 
+                        this.ruleEngine.getNextRequiredBall();
+                } else if (this.ruleEngine) {
+                    const group1 = this.ruleEngine.getPlayerGroup(1);
+                    const group2 = this.ruleEngine.getPlayerGroup(2);
+
+                    if (group1) {
+                        document.getElementById('player1-group').textContent = 
+                            group1 === 'solids' ? '(单色)' : '(条纹)';
+                    }
+                    if (group2) {
+                        document.getElementById('player2-group').textContent = 
+                            group2 === 'solids' ? '(单色)' : '(条纹)';
+                    }
+                }
             }
-            
+
             resetCuePosition() {
                 if (!this.whiteBall || !this.cue) return;
-                
+
                 this.cue.visible = true;
-                const whiteBallPos = this.whiteBall.position.clone();
-                const cueOffset = 0.3;
-                const cuePosition = whiteBallPos.clone()
-                    .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
                 
-                this.cue.position.copy(cuePosition);
-                this.cue.lookAt(whiteBallPos);
-                this.cue.rotation.z += Math.PI / 2;
-            }
-            
-            checkGameRules() {
-                if (this.selectedGameType === '8ball') {
-                    this.check8BallRules();
-                } else if (this.selectedGameType === '9ball') {
-                    this.check9BallRules();
-                } else if (this.selectedGameType === 'snooker') {
-                    this.checkSnookerRules();
+                if (this.aimingLine) {
+                    this.aimingLine.visible = true;
                 }
+
+                this.pullDistance = 0;
+                document.getElementById('power-value').textContent = `${this.power}%`;
+                document.getElementById('power-fill').style.width = `${this.power}%`;
+
+                this.updateAiming();
             }
-            
-            check8BallRules() {
-                const rules = GameRules['8ball'];
-                const whitePocketed = this.whiteBall.userData.isPocketed;
-                
-                if (whitePocketed) {
-                    this.showMessage('白球进袋！', '对手获得球权');
-                    this.resetWhiteBall();
-                    this.switchPlayer();
-                }
-            }
-            
-            check9BallRules() {
-                const whitePocketed = this.whiteBall.userData.isPocketed;
-                const nineBall = this.balls.find(b => b.userData.number === 9);
-                
-                if (whitePocketed) {
-                    this.showMessage('白球进袋！', '对手获得球权');
-                    this.resetWhiteBall();
-                    this.switchPlayer();
-                }
-                
-                if (nineBall && nineBall.userData.isPocketed) {
-                    this.showMessage('恭喜！', '9号球进袋，你赢了！');
-                    this.state = GameState.GAME_OVER;
-                }
-            }
-            
-            checkSnookerRules() {
-                const whitePocketed = this.whiteBall.userData.isPocketed;
-                
-                if (whitePocketed) {
-                    this.showMessage('白球进袋！', '罚分并对手获得球权');
-                    this.resetWhiteBall();
-                    this.switchPlayer();
-                }
-            }
-            
+
             resetWhiteBall() {
                 if (this.whiteBall) {
                     this.whiteBall.userData.isPocketed = false;
@@ -1413,118 +2186,160 @@
                     this.whiteBall.userData.angularVelocity.set(0, 0, 0);
                 }
             }
-            
+
             switchPlayer() {
                 this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
-                document.getElementById('current-player').textContent = 
-                    `玩家${this.currentPlayer}`;
+                
+                const indicator = document.getElementById('current-player-indicator');
+                indicator.textContent = `玩家${this.currentPlayer}`;
+                indicator.classList.remove('player1-active', 'player2-active');
+                indicator.classList.add(this.currentPlayer === 1 ? 'player1-active' : 'player2-active');
             }
-            
+
             showMessage(title, text) {
                 const display = document.getElementById('message-display');
                 document.getElementById('message-title').textContent = title;
                 document.getElementById('message-text').textContent = text;
                 display.classList.remove('hidden');
-                
-                setTimeout(() => {
-                    display.classList.add('hidden');
-                }, 3000);
             }
-            
+
+            hideMessage() {
+                document.getElementById('message-display').classList.add('hidden');
+            }
+
+            hideMessageAfter(ms) {
+                setTimeout(() => this.hideMessage(), ms);
+            }
+
             startGame() {
                 if (!this.selectedGameType) return;
-                
+
                 document.getElementById('start-screen').classList.add('hidden');
                 document.getElementById('game-ui').classList.remove('hidden');
-                
+
                 const rules = GameRules[this.selectedGameType];
                 document.getElementById('game-type-display').textContent = rules.name;
-                
+
+                if (this.selectedGameType === 'snooker') {
+                    document.getElementById('snooker-score').classList.remove('hidden');
+                } else {
+                    document.getElementById('snooker-score').classList.add('hidden');
+                }
+
                 this.clearGame();
-                
+
                 this.createTable();
                 this.createBalls(this.selectedGameType);
                 this.createCue();
-                
-                this.state = GameState.AIMING;
+                this.createAimingLine();
+
+                this.ruleEngine = new RuleEngine(this.selectedGameType);
+                this.scores = { 1: 0, 2: 0 };
                 this.currentPlayer = 1;
-                document.getElementById('current-player').textContent = '玩家1';
-                
-                this.camera.position.set(0, 3, 4);
-                this.camera.lookAt(0, 0, 0);
+
+                const indicator = document.getElementById('current-player-indicator');
+                indicator.textContent = '玩家1';
+                indicator.classList.remove('player2-active');
+                indicator.classList.add('player1-active');
+
+                document.getElementById('player1-group').textContent = '';
+                document.getElementById('player2-group').textContent = '';
+
+                this.state = GameState.AIMING;
+
+                this.camera.position.set(0, 3.5, 4.5);
+                this.camera.lookAt(0, GameConfig.table.height, 0);
             }
-            
+
             clearGame() {
                 if (this.table) {
                     this.scene.remove(this.table);
                     this.table = null;
                 }
-                
+
                 if (this.cue) {
                     this.scene.remove(this.cue);
                     this.cue = null;
                 }
-                
+
+                if (this.aimingLine) {
+                    this.scene.remove(this.aimingLine);
+                    this.aimingLine = null;
+                }
+
                 this.balls.forEach(ball => {
                     this.scene.remove(ball);
                 });
                 this.balls = [];
                 this.whiteBall = null;
             }
-            
+
             togglePause() {
                 if (this.state === GameState.PAUSED) {
                     this.state = GameState.AIMING;
                     document.getElementById('pause-btn').textContent = '暂停';
-                } else if (this.state === GameState.AIMING) {
+                } else if (this.state === GameState.AIMING || this.state === GameState.PULLING) {
                     this.state = GameState.PAUSED;
                     document.getElementById('pause-btn').textContent = '继续';
                 }
             }
-            
+
             restartGame() {
                 this.startGame();
             }
-            
+
             animate() {
                 requestAnimationFrame(() => this.animate());
-                
+
                 const currentTime = this.clock.getElapsedTime();
                 const deltaTime = currentTime - this.lastTime;
                 this.lastTime = currentTime;
-                
-                if (this.state !== GameState.MENU && this.state !== GameState.PAUSED) {
+
+                if (this.state !== GameState.MENU && 
+                    this.state !== GameState.PAUSED &&
+                    this.state !== GameState.GAME_OVER) {
                     this.updatePhysics(deltaTime);
                     this.updateCamera();
                 }
-                
+
                 this.renderer.render(this.scene, this.camera);
             }
-            
+
             updateCamera() {
                 if (!this.whiteBall) return;
-                
+
                 const targetPosition = this.whiteBall.position.clone();
-                
-                const cameraOffset = new THREE.Vector3(0, 2, 3);
-                
+                const cameraOffset = new Vector3(0, 2.5, 3.5);
+
                 if (this.state === GameState.BALLS_MOVING) {
-                    const movingBalls = this.balls.filter(b => 
+                    const movingBalls = this.balls.filter(b =>
                         !b.userData.isPocketed && b.userData.velocity.length() > 0.01
                     );
-                    
+
                     if (movingBalls.length > 0) {
-                        let center = new THREE.Vector3();
-                        movingBalls.forEach(b => center.add(b.position));
+                        let center = new Vector3();
+                        let maxVel = 0;
+                        let fastestBall = null;
+
+                        movingBalls.forEach(b => {
+                            center.add(b.position);
+                            const vel = b.userData.velocity.length();
+                            if (vel > maxVel) {
+                                maxVel = vel;
+                                fastestBall = b;
+                            }
+                        });
                         center.divideScalar(movingBalls.length);
-                        
+
+                        const lookTarget = fastestBall ? fastestBall.position : center;
+
                         this.camera.position.lerp(
-                            center.clone().add(cameraOffset),
-                            0.02
+                            lookTarget.clone().add(cameraOffset),
+                            0.03
                         );
-                        this.camera.lookAt(center);
+                        this.camera.lookAt(lookTarget);
                     }
-                } else if (this.state === GameState.AIMING || this.state === GameState.PULLING) {
+                } else if (this.state === GameState.AIMING || this.state === GameState.PULLING || this.state === GameState.BALL_IN_HAND) {
                     this.camera.position.lerp(
                         targetPosition.clone().add(cameraOffset),
                         0.05
@@ -1533,7 +2348,7 @@
                 }
             }
         }
-        
+
         window.addEventListener('DOMContentLoaded', () => {
             new BilliardsGame();
         });

@@ -514,10 +514,10 @@
                 const stepDt = dt / subSteps;
 
                 for (let step = 0; step < subSteps; step++) {
-                    this.handleBallCollisions(balls);
-                    this.handleTableCollisions(balls, table);
                     this.applyFriction(balls, stepDt);
                     this.updatePositions(balls, stepDt);
+                    this.handleBallCollisions(balls);
+                    this.handleTableCollisions(balls, table);
                     this.handlePockets(balls, table);
                 }
 
@@ -1727,8 +1727,8 @@
                 const buttRadius = tipRadius * 2.8;
 
                 const cueGeometry = new THREE.CylinderGeometry(
-                    buttRadius,
                     tipRadius,
+                    buttRadius,
                     cueLength,
                     32
                 );
@@ -1741,7 +1741,7 @@
 
                 const cueMesh = new THREE.Mesh(cueGeometry, cueMaterial);
                 cueMesh.rotation.x = Math.PI / 2;
-                cueMesh.position.z = cueLength / 2;
+                cueMesh.position.z = -cueLength / 2;
                 cueMesh.castShadow = true;
                 cueMesh.receiveShadow = true;
                 cueGroup.add(cueMesh);
@@ -1758,12 +1758,12 @@
                 });
                 const tipMesh = new THREE.Mesh(tipGeometry, tipMaterial);
                 tipMesh.rotation.x = Math.PI / 2;
-                tipMesh.position.z = -0.0125;
+                tipMesh.position.z = 0.0125;
                 cueGroup.add(tipMesh);
 
                 const wrapGeometry = new THREE.CylinderGeometry(
-                    buttRadius * 0.98,
                     buttRadius,
+                    buttRadius * 0.98,
                     0.35,
                     32
                 );
@@ -1773,7 +1773,7 @@
                 });
                 const wrapMesh = new THREE.Mesh(wrapGeometry, wrapMaterial);
                 wrapMesh.rotation.x = Math.PI / 2;
-                wrapMesh.position.z = cueLength - 0.175;
+                wrapMesh.position.z = -cueLength + 0.175;
                 cueGroup.add(wrapMesh);
 
                 this.cue = cueGroup;
@@ -2027,9 +2027,10 @@
                     this.cueDirection.copy(direction);
 
                     const ballRadius = GameConfig.ball.radius;
-                    const cueOffset = 0.05 + ballRadius;
+                    const cueOffset = 0.25 + ballRadius;
                     const cuePosition = whiteBallPos.clone()
                         .sub(direction.clone().multiplyScalar(cueOffset));
+                    cuePosition.y = whiteBallPos.y;
 
                     this.cue.position.copy(cuePosition);
                     
@@ -2087,10 +2088,11 @@
 
                 const whiteBallPos = this.whiteBall.position.clone();
                 const ballRadius = GameConfig.ball.radius;
-                const baseOffset = 0.05 + ballRadius;
+                const baseOffset = 0.25 + ballRadius;
                 const cueOffset = baseOffset + this.pullDistance;
                 const cuePosition = whiteBallPos.clone()
                     .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
+                cuePosition.y = whiteBallPos.y;
 
                 this.cue.position.copy(cuePosition);
                 

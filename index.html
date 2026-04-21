@@ -556,10 +556,13 @@
                             angularVelocity.add(torque.multiplyScalar(frictionForce * dt / data.mass * 2));
                             
                             const spinEffect = 0.3;
-                            if (Math.abs(angularVelocity.y) > 0.1) {
+                            if (Math.abs(angularVelocity.y) > 0.1 && velocity.length() > 0.01) {
                                 const sideForce = angularVelocity.y * radius * spinEffect;
-                                const sideDir = new Vector3().crossVectors(velocity.clone().normalize(), new Vector3(0, 1, 0)).normalize();
-                                velocity.add(sideDir.multiplyScalar(sideForce * dt));
+                                const velDir = velocity.clone().normalize();
+                                const sideDir = new Vector3().crossVectors(velDir, new Vector3(0, 1, 0)).normalize();
+                                if (sideDir.length() > 0.01) {
+                                    velocity.add(sideDir.multiplyScalar(sideForce * dt));
+                                }
                             }
                         } else {
                             data.isSliding = false;
@@ -1368,9 +1371,9 @@
                     const cushion = new THREE.Mesh(cushionGeometry, cushionMaterial);
                     
                     if (isWidthwise) {
-                        cushion.position.x = (railThickness / 2 - cushionWidth / 2);
+                        cushion.position.x = -(railThickness / 2 - cushionWidth / 2);
                     } else {
-                        cushion.position.z = (railThickness / 2 - cushionWidth / 2);
+                        cushion.position.z = -(railThickness / 2 - cushionWidth / 2);
                     }
                     cushion.position.y = railHeight / 2 - cushionHeight / 2;
                     cushion.castShadow = true;
@@ -1382,21 +1385,21 @@
 
                 const topRail = createRailWithCushion(tableLength, false);
                 topRail.position.set(0, tableHeight + railHeight / 2, tableWidth / 2 + railThickness / 2);
+                topRail.rotation.y = Math.PI;
                 tableGroup.add(topRail);
 
                 const bottomRail = createRailWithCushion(tableLength, false);
                 bottomRail.position.set(0, tableHeight + railHeight / 2, -tableWidth / 2 - railThickness / 2);
-                bottomRail.rotation.y = Math.PI;
                 tableGroup.add(bottomRail);
 
                 const leftRail = createRailWithCushion(tableWidth, true);
                 leftRail.position.set(-tableLength / 2 - railThickness / 2, tableHeight + railHeight / 2, 0);
-                leftRail.rotation.y = -Math.PI / 2;
+                leftRail.rotation.y = Math.PI / 2;
                 tableGroup.add(leftRail);
 
                 const rightRail = createRailWithCushion(tableWidth, true);
                 rightRail.position.set(tableLength / 2 + railThickness / 2, tableHeight + railHeight / 2, 0);
-                rightRail.rotation.y = Math.PI / 2;
+                rightRail.rotation.y = -Math.PI / 2;
                 tableGroup.add(rightRail);
 
                 const pocketRadius = GameConfig.table.pocketRadius;

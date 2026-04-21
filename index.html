@@ -514,10 +514,10 @@
                 const stepDt = dt / subSteps;
 
                 for (let step = 0; step < subSteps; step++) {
-                    this.applyFriction(balls, stepDt);
-                    this.updatePositions(balls, stepDt);
                     this.handleBallCollisions(balls);
                     this.handleTableCollisions(balls, table);
+                    this.applyFriction(balls, stepDt);
+                    this.updatePositions(balls, stepDt);
                     this.handlePockets(balls, table);
                 }
 
@@ -531,41 +531,54 @@
                     const data = ball.userData;
                     const velocity = data.velocity;
                     const angularVelocity = data.angularVelocity;
+                    const radius = data.radius;
 
-                    if (velocity.length() > GameConfig.ball.minVelocity) {
-                        const speed = velocity.length();
-                        const rollingResistance = GameConfig.ball.rollingResistance;
-                        const frictionForce = rollingResistance * data.mass * this.gravity;
-                        const frictionDecay = Math.max(0, 1 - (frictionForce * dt) / speed);
-                        
-                        velocity.multiplyScalar(frictionDecay);
-
-                        if (data.isSliding) {
-                            const slideFriction = GameConfig.ball.slideFriction;
-                            const slideDecay = Math.max(0, 1 - slideFriction * dt * 10);
-                            velocity.multiplyScalar(slideDecay);
-                        }
-
+                    if (velocity.length() > GameConfig.ball.minVelocity || angularVelocity.length() > 0.01) {
                         const contactPointVelocity = new Vector3()
-                            .crossVectors(angularVelocity, new Vector3(0, -data.radius, 0));
+                            .crossVectors(angularVelocity, new Vector3(0, -radius, 0));
                         
                         const relativeVelocity = velocity.clone().sub(contactPointVelocity);
                         
                         if (relativeVelocity.length() > 0.01) {
                             data.isSliding = true;
+                            
+                            const frictionCoeff = GameConfig.ball.slideFriction;
+                            const normalForce = data.mass * this.gravity;
+                            const frictionForce = frictionCoeff * normalForce;
+                            
                             const frictionDirection = relativeVelocity.clone().normalize();
+                            const frictionAccel = frictionDirection.multiplyScalar(-frictionForce / data.mass);
+                            
+                            velocity.add(frictionAccel.clone().multiplyScalar(dt));
+                            
                             const torque = new Vector3()
-                                .crossVectors(new Vector3(0, -data.radius, 0), frictionDirection);
-                            angularVelocity.add(torque.multiplyScalar(GameConfig.ball.friction * dt * 50));
+                                .crossVectors(new Vector3(0, -radius, 0), frictionDirection.clone().negate());
+                            angularVelocity.add(torque.multiplyScalar(frictionForce * dt / data.mass * 2));
+                            
+                            const spinEffect = 0.3;
+                            if (Math.abs(angularVelocity.y) > 0.1) {
+                                const sideForce = angularVelocity.y * radius * spinEffect;
+                                const sideDir = new Vector3().crossVectors(velocity.clone().normalize(), new Vector3(0, 1, 0)).normalize();
+                                velocity.add(sideDir.multiplyScalar(sideForce * dt));
+                            }
                         } else {
                             data.isSliding = false;
+                            
+                            if (velocity.length() > GameConfig.ball.minVelocity) {
+                                const rollingResistance = GameConfig.ball.rollingResistance;
+                                const speed = velocity.length();
+                                const frictionForce = rollingResistance * data.mass * this.gravity;
+                                const frictionDecay = Math.max(0, 1 - (frictionForce * dt) / speed);
+                                velocity.multiplyScalar(frictionDecay);
+                            }
                         }
                     } else {
                         velocity.set(0, 0, 0);
                     }
 
                     if (angularVelocity.length() > 0.01) {
-                        angularVelocity.multiplyScalar(GameConfig.ball.spinDecay);
+                        const spinDecay = velocity.length() > 0.01 ? 0.995 : GameConfig.ball.spinDecay;
+                        angularVelocity.multiplyScalar(spinDecay);
                     } else {
                         angularVelocity.set(0, 0, 0);
                     }
@@ -637,24 +650,53 @@
             }
 
             applySpinCollision(ball1, ball2, normal, relativeVelocity) {
+                const data1 = ball1.userData;
+                const data2 = ball2.userData;
+                const radius1 = data1.radius;
+                const radius2 = data2.radius;
+
+                const upVector = new Vector3(0, 1, 0);
                 const tangent = new Vector3()
-                    .crossVectors(new Vector3(0, 1, 0), normal)
+                    .crossVectors(upVector, normal)
                     .normalize();
                 
                 const velocityAlongTangent = relativeVelocity.dot(tangent);
-                
+
+                const contactPoint1 = normal.clone().multiplyScalar(-radius1);
+                const contactPoint2 = normal.clone().multiplyScalar(radius2);
+
+                const contactVel1 = data1.velocity.clone().add(
+                    new Vector3().crossVectors(data1.angularVelocity, contactPoint1)
+                );
+                const contactVel2 = data2.velocity.clone().add(
+                    new Vector3().crossVectors(data2.angularVelocity, contactPoint2)
+                );
+
+                const relativeContactVel = contactVel1.clone().sub(contactVel2);
+                const relativeContactVelTangent = relativeContactVel.dot(tangent);
+
                 const friction = GameConfig.ball.friction;
-                const spinImpulse = velocityAlongTangent * friction * 0.3;
+                const restitution = GameConfig.ball.restitution;
                 
-                const spinTorque1 = new Vector3()
-                    .crossVectors(new Vector3(0, -ball1.userData.radius, 0), tangent)
-                    .multiplyScalar(spinImpulse);
-                const spinTorque2 = new Vector3()
-                    .crossVectors(new Vector3(0, -ball2.userData.radius, 0), tangent.clone().negate())
-                    .multiplyScalar(spinImpulse);
+                const mass = data1.mass;
+                const inertia = (2/5) * mass * radius1 * radius1;
                 
-                ball1.userData.angularVelocity.add(spinTorque1);
-                ball2.userData.angularVelocity.add(spinTorque2);
+                const frictionImpulse = -relativeContactVelTangent / 
+                    (1/mass + 1/mass + radius1*radius1/inertia + radius2*radius2/inertia);
+                
+                const maxFrictionImpulse = friction * restitution * Math.abs(relativeVelocity.dot(normal)) * mass;
+                const clampedFrictionImpulse = Math.max(-maxFrictionImpulse, Math.min(maxFrictionImpulse, frictionImpulse));
+
+                const frictionVector = tangent.clone().multiplyScalar(clampedFrictionImpulse);
+                
+                data1.velocity.add(frictionVector.clone().multiplyScalar(1/mass));
+                data2.velocity.sub(frictionVector.clone().multiplyScalar(1/mass));
+
+                const torque1 = new Vector3().crossVectors(contactPoint1, frictionVector);
+                const torque2 = new Vector3().crossVectors(contactPoint2, frictionVector.clone().negate());
+                
+                data1.angularVelocity.add(torque1.multiplyScalar(1/inertia));
+                data2.angularVelocity.add(torque2.multiplyScalar(1/inertia));
             }
 
             handleTableCollisions(balls, table) {
@@ -1294,35 +1336,67 @@
                     metalness: 0.1
                 });
 
-                const railThickness = 0.1;
-                const railHeight = 0.08;
+                const cushionMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x2d5a3a,
+                    roughness: 0.6,
+                    metalness: 0.05
+                });
 
-                const topRail = new THREE.Mesh(
-                    new THREE.BoxGeometry(tableLength + railWidth * 2, railWidth, railHeight),
-                    railMaterial
-                );
-                topRail.position.set(0, tableWidth / 2 + railWidth / 2, tableHeight + railHeight / 2);
-                topRail.rotation.x = Math.PI / 2;
-                topRail.castShadow = true;
-                topRail.receiveShadow = true;
+                const railThickness = 0.08;
+                const railHeight = 0.12;
+                const cushionHeight = 0.04;
+                const cushionWidth = 0.025;
+
+                const createRailWithCushion = (length, isWidthwise) => {
+                    const railGroup = new THREE.Group();
+                    
+                    const railGeometry = new THREE.BoxGeometry(
+                        isWidthwise ? railThickness : length + railWidth * 2,
+                        railHeight,
+                        isWidthwise ? length : railThickness
+                    );
+                    const rail = new THREE.Mesh(railGeometry, railMaterial);
+                    rail.castShadow = true;
+                    rail.receiveShadow = true;
+                    railGroup.add(rail);
+
+                    const cushionGeometry = new THREE.BoxGeometry(
+                        isWidthwise ? cushionWidth : length,
+                        cushionHeight,
+                        isWidthwise ? length : cushionWidth
+                    );
+                    const cushion = new THREE.Mesh(cushionGeometry, cushionMaterial);
+                    
+                    if (isWidthwise) {
+                        cushion.position.x = (railThickness / 2 - cushionWidth / 2);
+                    } else {
+                        cushion.position.z = (railThickness / 2 - cushionWidth / 2);
+                    }
+                    cushion.position.y = railHeight / 2 - cushionHeight / 2;
+                    cushion.castShadow = true;
+                    cushion.receiveShadow = true;
+                    railGroup.add(cushion);
+
+                    return railGroup;
+                };
+
+                const topRail = createRailWithCushion(tableLength, false);
+                topRail.position.set(0, tableHeight + railHeight / 2, tableWidth / 2 + railThickness / 2);
                 tableGroup.add(topRail);
 
-                const bottomRail = topRail.clone();
-                bottomRail.position.set(0, -tableWidth / 2 - railWidth / 2, tableHeight + railHeight / 2);
+                const bottomRail = createRailWithCushion(tableLength, false);
+                bottomRail.position.set(0, tableHeight + railHeight / 2, -tableWidth / 2 - railThickness / 2);
+                bottomRail.rotation.y = Math.PI;
                 tableGroup.add(bottomRail);
 
-                const leftRail = new THREE.Mesh(
-                    new THREE.BoxGeometry(railWidth, tableWidth, railHeight),
-                    railMaterial
-                );
-                leftRail.position.set(-tableLength / 2 - railWidth / 2, 0, tableHeight + railHeight / 2);
-                leftRail.rotation.x = Math.PI / 2;
-                leftRail.castShadow = true;
-                leftRail.receiveShadow = true;
+                const leftRail = createRailWithCushion(tableWidth, true);
+                leftRail.position.set(-tableLength / 2 - railThickness / 2, tableHeight + railHeight / 2, 0);
+                leftRail.rotation.y = -Math.PI / 2;
                 tableGroup.add(leftRail);
 
-                const rightRail = leftRail.clone();
-                rightRail.position.set(tableLength / 2 + railWidth / 2, 0, tableHeight + railHeight / 2);
+                const rightRail = createRailWithCushion(tableWidth, true);
+                rightRail.position.set(tableLength / 2 + railThickness / 2, tableHeight + railHeight / 2, 0);
+                rightRail.rotation.y = Math.PI / 2;
                 tableGroup.add(rightRail);
 
                 const pocketRadius = GameConfig.table.pocketRadius;
@@ -1361,16 +1435,16 @@
                 });
 
                 const legPositions = [
-                    {x: -tableLength / 2 + railWidth, y: -tableWidth / 2 + railWidth},
-                    {x: tableLength / 2 - railWidth, y: -tableWidth / 2 + railWidth},
-                    {x: -tableLength / 2 + railWidth, y: tableWidth / 2 - railWidth},
-                    {x: tableLength / 2 - railWidth, y: tableWidth / 2 - railWidth}
+                    {x: -tableLength / 2 + railThickness, z: -tableWidth / 2 + railThickness},
+                    {x: tableLength / 2 - railThickness, z: -tableWidth / 2 + railThickness},
+                    {x: -tableLength / 2 + railThickness, z: tableWidth / 2 - railThickness},
+                    {x: tableLength / 2 - railThickness, z: tableWidth / 2 - railThickness}
                 ];
 
                 legPositions.forEach(pos => {
-                    const legGeometry = new THREE.BoxGeometry(0.12, 0.12, tableHeight);
+                    const legGeometry = new THREE.BoxGeometry(0.12, tableHeight, 0.12);
                     const leg = new THREE.Mesh(legGeometry, legMaterial);
-                    leg.position.set(pos.x, tableHeight / 2, pos.y);
+                    leg.position.set(pos.x, tableHeight / 2, pos.z);
                     leg.castShadow = true;
                     leg.receiveShadow = true;
                     tableGroup.add(leg);
@@ -1657,7 +1731,7 @@
                 });
                 const tipMesh = new THREE.Mesh(tipGeometry, tipMaterial);
                 tipMesh.rotation.x = Math.PI / 2;
-                tipMesh.position.z = 0.0125;
+                tipMesh.position.z = -0.0125;
                 cueGroup.add(tipMesh);
 
                 const wrapGeometry = new THREE.CylinderGeometry(
@@ -1925,7 +1999,8 @@
 
                     this.cueDirection.copy(direction);
 
-                    const cueOffset = 0.35;
+                    const ballRadius = GameConfig.ball.radius;
+                    const cueOffset = 0.05 + ballRadius;
                     const cuePosition = whiteBallPos.clone()
                         .sub(direction.clone().multiplyScalar(cueOffset));
 
@@ -1984,7 +2059,9 @@
                 ));
 
                 const whiteBallPos = this.whiteBall.position.clone();
-                const cueOffset = 0.35 + this.pullDistance;
+                const ballRadius = GameConfig.ball.radius;
+                const baseOffset = 0.05 + ballRadius;
+                const cueOffset = baseOffset + this.pullDistance;
                 const cuePosition = whiteBallPos.clone()
                     .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
 
@@ -2039,16 +2116,30 @@
 
                 this.whiteBall.userData.velocity.copy(velocity);
 
-                const spinMultiplier = 12;
-                const spin = new Vector3(
-                    -this.hitPointY * spinMultiplier,
-                    this.hitPointX * spinMultiplier * 0.8,
-                    0
-                );
+                const spinMultiplier = 15;
+                const spin = new Vector3(0, 0, 0);
+
+                const cueDir = this.cueDirection.clone();
+                cueDir.y = 0;
+                cueDir.normalize();
+
+                const upVector = new Vector3(0, 1, 0);
+                const sideVector = new Vector3().crossVectors(upVector, cueDir).normalize();
+
+                if (this.hitPointY !== 0) {
+                    const rollSpin = -this.hitPointY * spinMultiplier;
+                    const rollAxis = sideVector.clone();
+                    spin.add(rollAxis.multiplyScalar(rollSpin));
+                }
+
+                if (this.hitPointX !== 0) {
+                    const sideSpin = this.hitPointX * spinMultiplier * 0.7;
+                    spin.y += sideSpin;
+                }
 
                 const spinRad = THREE.MathUtils.degToRad(this.spin);
                 if (spinRad !== 0) {
-                    spin.y += spinRad * 8;
+                    spin.y += spinRad * 10;
                 }
 
                 this.whiteBall.userData.angularVelocity.copy(spin);

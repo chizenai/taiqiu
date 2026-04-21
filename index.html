@@ -1639,8 +1639,8 @@
                 });
 
                 const cueMesh = new THREE.Mesh(cueGeometry, cueMaterial);
-                cueMesh.rotation.z = Math.PI / 2;
-                cueMesh.position.x = cueLength / 2;
+                cueMesh.rotation.x = Math.PI / 2;
+                cueMesh.position.z = cueLength / 2;
                 cueMesh.castShadow = true;
                 cueMesh.receiveShadow = true;
                 cueGroup.add(cueMesh);
@@ -1656,8 +1656,8 @@
                     roughness: 0.95
                 });
                 const tipMesh = new THREE.Mesh(tipGeometry, tipMaterial);
-                tipMesh.rotation.z = Math.PI / 2;
-                tipMesh.position.x = cueLength - 0.0125;
+                tipMesh.rotation.x = Math.PI / 2;
+                tipMesh.position.z = 0.0125;
                 cueGroup.add(tipMesh);
 
                 const wrapGeometry = new THREE.CylinderGeometry(
@@ -1671,8 +1671,8 @@
                     roughness: 0.85
                 });
                 const wrapMesh = new THREE.Mesh(wrapGeometry, wrapMaterial);
-                wrapMesh.rotation.z = Math.PI / 2;
-                wrapMesh.position.x = -0.1;
+                wrapMesh.rotation.x = Math.PI / 2;
+                wrapMesh.position.z = cueLength - 0.175;
                 cueGroup.add(wrapMesh);
 
                 this.cue = cueGroup;
@@ -1930,14 +1930,21 @@
                         .sub(direction.clone().multiplyScalar(cueOffset));
 
                     this.cue.position.copy(cuePosition);
-                    this.cue.lookAt(whiteBallPos);
-                    this.cue.rotation.z += Math.PI / 2;
-
+                    
+                    const lookTarget = whiteBallPos.clone();
+                    lookTarget.y = cuePosition.y;
+                    this.cue.lookAt(lookTarget);
+                    
                     const angleRad = THREE.MathUtils.degToRad(this.angle);
-                    this.cue.rotation.x = angleRad;
-
+                    if (angleRad !== 0) {
+                        const right = new Vector3(1, 0, 0).applyQuaternion(this.cue.quaternion);
+                        this.cue.rotateOnWorldAxis(right, angleRad);
+                    }
+                    
                     const spinRad = THREE.MathUtils.degToRad(this.spin);
-                    this.cue.rotation.z += spinRad * 0.15;
+                    if (spinRad !== 0) {
+                        this.cue.rotateOnAxis(new Vector3(0, 0, 1), spinRad * 0.15);
+                    }
 
                     this.updateAimingLine(whiteBallPos, direction);
                 }
@@ -1982,14 +1989,21 @@
                     .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
 
                 this.cue.position.copy(cuePosition);
-                this.cue.lookAt(whiteBallPos);
-                this.cue.rotation.z += Math.PI / 2;
-
+                
+                const lookTarget = whiteBallPos.clone();
+                lookTarget.y = cuePosition.y;
+                this.cue.lookAt(lookTarget);
+                
                 const angleRad = THREE.MathUtils.degToRad(this.angle);
-                this.cue.rotation.x = angleRad;
-
+                if (angleRad !== 0) {
+                    const right = new Vector3(1, 0, 0).applyQuaternion(this.cue.quaternion);
+                    this.cue.rotateOnWorldAxis(right, angleRad);
+                }
+                
                 const spinRad = THREE.MathUtils.degToRad(this.spin);
-                this.cue.rotation.z += spinRad * 0.15;
+                if (spinRad !== 0) {
+                    this.cue.rotateOnAxis(new Vector3(0, 0, 1), spinRad * 0.15);
+                }
 
                 const effectivePower = (this.pullDistance / GameConfig.cue.maxPullDistance) * this.power;
                 document.getElementById('power-value').textContent = `${Math.round(effectivePower)}%`;

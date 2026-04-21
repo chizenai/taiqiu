@@ -28,6 +28,10 @@
             width: 100%;
             height: 100%;
             display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
         }
         
         .glass-effect {
@@ -1692,66 +1696,95 @@
                 document.addEventListener('keydown', (e) => this.onKeyDown(e));
                 document.addEventListener('keyup', (e) => this.onKeyUp(e));
 
-                document.querySelectorAll('.game-type-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
+                const gameTypeBtns = document.querySelectorAll('.game-type-btn');
+                gameTypeBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
                         document.querySelectorAll('.game-type-btn').forEach(b => {
                             b.classList.remove('active');
                         });
                         btn.classList.add('active');
                         this.selectedGameType = btn.dataset.gameType;
-                        document.getElementById('start-game-btn').disabled = false;
+                        const startBtn = document.getElementById('start-game-btn');
+                        if (startBtn) {
+                            startBtn.disabled = false;
+                        }
                     });
                 });
 
-                document.getElementById('start-game-btn').addEventListener('click', () => {
-                    this.startGame();
-                });
+                const startBtn = document.getElementById('start-game-btn');
+                if (startBtn) {
+                    startBtn.addEventListener('click', () => {
+                        if (this.selectedGameType) {
+                            this.startGame();
+                        } else {
+                            alert('请先选择游戏类型！');
+                        }
+                    });
+                }
 
-                document.getElementById('power-slider').addEventListener('input', (e) => {
-                    this.power = parseInt(e.target.value);
-                    document.getElementById('power-value').textContent = `${this.power}%`;
-                    document.getElementById('power-fill').style.width = `${this.power}%`;
-                });
+                this.setupGameUIListeners();
+            }
 
-                document.getElementById('angle-slider').addEventListener('input', (e) => {
-                    this.angle = parseInt(e.target.value);
-                    document.getElementById('angle-value').textContent = `${this.angle}°`;
-                });
+            setupGameUIListeners() {
+                const powerSlider = document.getElementById('power-slider');
+                if (powerSlider) {
+                    powerSlider.addEventListener('input', (e) => {
+                        this.power = parseInt(e.target.value);
+                        const powerValue = document.getElementById('power-value');
+                        const powerFill = document.getElementById('power-fill');
+                        if (powerValue) powerValue.textContent = `${this.power}%`;
+                        if (powerFill) powerFill.style.width = `${this.power}%`;
+                    });
+                }
 
-                document.getElementById('spin-slider').addEventListener('input', (e) => {
-                    this.spin = parseInt(e.target.value);
-                    document.getElementById('spin-value').textContent = `${this.spin}°`;
-                });
+                const angleSlider = document.getElementById('angle-slider');
+                if (angleSlider) {
+                    angleSlider.addEventListener('input', (e) => {
+                        this.angle = parseInt(e.target.value);
+                        const angleValue = document.getElementById('angle-value');
+                        if (angleValue) angleValue.textContent = `${this.angle}°`;
+                    });
+                }
+
+                const spinSlider = document.getElementById('spin-slider');
+                if (spinSlider) {
+                    spinSlider.addEventListener('input', (e) => {
+                        this.spin = parseInt(e.target.value);
+                        const spinValue = document.getElementById('spin-value');
+                        if (spinValue) spinValue.textContent = `${this.spin}°`;
+                    });
+                }
 
                 const hitPoint = document.getElementById('hit-point');
-                const hitPointContainer = hitPoint.parentElement;
+                if (hitPoint) {
+                    const hitPointContainer = hitPoint.parentElement;
+                    hitPointContainer.addEventListener('click', (e) => {
+                        const rect = hitPointContainer.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        const y = e.clientY - rect.top;
 
-                hitPointContainer.addEventListener('click', (e) => {
-                    const rect = hitPointContainer.getBoundingClientRect();
-                    const x = e.clientX - rect.left;
-                    const y = e.clientY - rect.top;
+                        const centerX = rect.width / 2;
+                        const centerY = rect.height / 2;
 
-                    const centerX = rect.width / 2;
-                    const centerY = rect.height / 2;
+                        const dx = x - centerX;
+                        const dy = y - centerY;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        const maxDistance = rect.width / 2 - 10;
 
-                    const dx = x - centerX;
-                    const dy = y - centerY;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-                    const maxDistance = rect.width / 2 - 10;
-
-                    if (distance > maxDistance) {
-                        const angle = Math.atan2(dy, dx);
-                        hitPoint.style.left = `${centerX + Math.cos(angle) * maxDistance}px`;
-                        hitPoint.style.top = `${centerY + Math.sin(angle) * maxDistance}px`;
-                        this.hitPointX = (Math.cos(angle) * maxDistance) / maxDistance * 0.85;
-                        this.hitPointY = (Math.sin(angle) * maxDistance) / maxDistance * 0.85;
-                    } else {
-                        hitPoint.style.left = `${x}px`;
-                        hitPoint.style.top = `${y}px`;
-                        this.hitPointX = dx / maxDistance * 0.85;
-                        this.hitPointY = dy / maxDistance * 0.85;
-                    }
-                });
+                        if (distance > maxDistance) {
+                            const angle = Math.atan2(dy, dx);
+                            hitPoint.style.left = `${centerX + Math.cos(angle) * maxDistance}px`;
+                            hitPoint.style.top = `${centerY + Math.sin(angle) * maxDistance}px`;
+                            this.hitPointX = (Math.cos(angle) * maxDistance) / maxDistance * 0.85;
+                            this.hitPointY = (Math.sin(angle) * maxDistance) / maxDistance * 0.85;
+                        } else {
+                            hitPoint.style.left = `${x}px`;
+                            hitPoint.style.top = `${y}px`;
+                            this.hitPointX = dx / maxDistance * 0.85;
+                            this.hitPointY = dy / maxDistance * 0.85;
+                        }
+                    });
+                }
 
                 document.querySelectorAll('[data-preset]').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -1760,13 +1793,19 @@
                     });
                 });
 
-                document.getElementById('pause-btn').addEventListener('click', () => {
-                    this.togglePause();
-                });
+                const pauseBtn = document.getElementById('pause-btn');
+                if (pauseBtn) {
+                    pauseBtn.addEventListener('click', () => {
+                        this.togglePause();
+                    });
+                }
 
-                document.getElementById('restart-btn').addEventListener('click', () => {
-                    this.restartGame();
-                });
+                const restartBtn = document.getElementById('restart-btn');
+                if (restartBtn) {
+                    restartBtn.addEventListener('click', () => {
+                        this.restartGame();
+                    });
+                }
             }
 
             applyPreset(preset) {
@@ -2245,6 +2284,7 @@
                 document.getElementById('player1-group').textContent = '';
                 document.getElementById('player2-group').textContent = '';
 
+                this.setupGameUIListeners();
                 this.state = GameState.AIMING;
 
                 this.camera.position.set(0, 3.5, 4.5);

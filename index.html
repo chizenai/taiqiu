@@ -1745,8 +1745,8 @@
                 const buttRadius = tipRadius * 2.8;
 
                 const cueGeometry = new THREE.CylinderGeometry(
-                    tipRadius,
                     buttRadius,
+                    tipRadius,
                     cueLength,
                     32
                 );
@@ -1759,14 +1759,14 @@
 
                 const cueMesh = new THREE.Mesh(cueGeometry, cueMaterial);
                 cueMesh.rotation.x = Math.PI / 2;
-                cueMesh.position.z = cueLength / 2 + 0.025;
+                cueMesh.position.z = -cueLength / 2;
                 cueMesh.castShadow = true;
                 cueMesh.receiveShadow = true;
                 cueGroup.add(cueMesh);
 
                 const tipGeometry = new THREE.CylinderGeometry(
-                    tipRadius * 0.75,
                     tipRadius,
+                    tipRadius * 0.75,
                     0.025,
                     32
                 );
@@ -1776,12 +1776,12 @@
                 });
                 const tipMesh = new THREE.Mesh(tipGeometry, tipMaterial);
                 tipMesh.rotation.x = Math.PI / 2;
-                tipMesh.position.z = 0.0125;
+                tipMesh.position.z = -0.0125;
                 cueGroup.add(tipMesh);
 
                 const wrapGeometry = new THREE.CylinderGeometry(
-                    buttRadius,
                     buttRadius * 0.98,
+                    buttRadius,
                     0.35,
                     32
                 );
@@ -1791,7 +1791,7 @@
                 });
                 const wrapMesh = new THREE.Mesh(wrapGeometry, wrapMaterial);
                 wrapMesh.rotation.x = Math.PI / 2;
-                wrapMesh.position.z = cueLength + 0.025 - 0.175;
+                wrapMesh.position.z = -cueLength + 0.175;
                 cueGroup.add(wrapMesh);
 
                 this.cue = cueGroup;

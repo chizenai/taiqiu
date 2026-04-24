@@ -2052,7 +2052,7 @@
 
                     this.cue.position.copy(cuePosition);
                     
-                    const lookTarget = whiteBallPos.clone().sub(direction.clone().multiplyScalar(1000));
+                    const lookTarget = cuePosition.clone().sub(direction.clone().multiplyScalar(1000));
                     lookTarget.y = cuePosition.y;
                     this.cue.lookAt(lookTarget);
                     
@@ -2074,8 +2074,8 @@
             updateAimingLine(cuePosition, cueDirection, whiteBallPos) {
                 if (!this.aimingLine) return;
 
-                const tipOffset = cueDirection.clone().multiplyScalar(0.05);
-                const tipWorldPosition = cuePosition.clone().add(tipOffset);
+                const tipLocalOffset = new Vector3(0, 0, 0.025);
+                const tipWorldPosition = tipLocalOffset.applyQuaternion(this.cue.quaternion).add(cuePosition);
 
                 const maxDistance = 3;
                 const endPos = whiteBallPos.clone().add(cueDirection.clone().multiplyScalar(maxDistance));
@@ -2117,7 +2117,7 @@
 
                 this.cue.position.copy(cuePosition);
                 
-                const lookTarget = whiteBallPos.clone().sub(this.cueDirection.clone().multiplyScalar(1000));
+                const lookTarget = cuePosition.clone().sub(this.cueDirection.clone().multiplyScalar(1000));
                 lookTarget.y = cuePosition.y;
                 this.cue.lookAt(lookTarget);
                 
@@ -2491,8 +2491,8 @@
                 this.cue.position.add(movement);
                 this.shootingProgress += shootingSpeed * deltaTime;
 
-                const tipOffset = this.shootingDirection.clone().multiplyScalar(0.05);
-                const tipWorldPosition = this.cue.position.clone().add(tipOffset);
+                const tipLocalOffset = new Vector3(0, 0, 0.025);
+                const tipWorldPosition = tipLocalOffset.applyQuaternion(this.cue.quaternion).add(this.cue.position);
                 
                 const distanceToWhiteBall = tipWorldPosition.distanceTo(whiteBallPos);
                 const contactDistance = ballRadius + tipRadius;

@@ -2067,17 +2067,20 @@
                         this.cue.rotateOnAxis(new Vector3(0, 0, 1), spinRad * 0.15);
                     }
 
-                    this.updateAimingLine(whiteBallPos, direction);
+                    this.updateAimingLine(cuePosition, direction, whiteBallPos);
                 }
             }
 
-            updateAimingLine(startPos, direction) {
+            updateAimingLine(cuePosition, cueDirection, whiteBallPos) {
                 if (!this.aimingLine) return;
 
-                const maxDistance = 3;
-                const endPos = startPos.clone().add(direction.clone().multiplyScalar(maxDistance));
+                const tipOffset = cueDirection.clone().multiplyScalar(0.05);
+                const tipWorldPosition = cuePosition.clone().add(tipOffset);
 
-                const points = [startPos.clone(), endPos];
+                const maxDistance = 3;
+                const endPos = whiteBallPos.clone().add(cueDirection.clone().multiplyScalar(maxDistance));
+
+                const points = [tipWorldPosition.clone(), whiteBallPos.clone(), endPos];
                 const geometry = new THREE.BufferGeometry().setFromPoints(points);
                 this.aimingLine.geometry.dispose();
                 this.aimingLine.geometry = geometry;
@@ -2480,7 +2483,7 @@
 
                 const shootingSpeed = 20;
                 const ballRadius = GameConfig.ball.radius;
-                const cueLength = GameConfig.cue.length;
+                const tipRadius = GameConfig.cue.tipRadius;
                 
                 const whiteBallPos = this.whiteBall.position.clone();
 
@@ -2488,12 +2491,13 @@
                 this.cue.position.add(movement);
                 this.shootingProgress += shootingSpeed * deltaTime;
 
-                const tipLocalOffset = new Vector3(0, 0, 0.0125);
-                const tipWorldPosition = tipLocalOffset.applyQuaternion(this.cue.quaternion).add(this.cue.position);
+                const tipOffset = this.shootingDirection.clone().multiplyScalar(0.05);
+                const tipWorldPosition = this.cue.position.clone().add(tipOffset);
                 
                 const distanceToWhiteBall = tipWorldPosition.distanceTo(whiteBallPos);
+                const contactDistance = ballRadius + tipRadius;
 
-                if (distanceToWhiteBall <= ballRadius + 0.005) {
+                if (distanceToWhiteBall <= contactDistance) {
                     this.whiteBall.userData.velocity.copy(this.shotParams.velocity);
                     this.whiteBall.userData.angularVelocity.copy(this.shotParams.spin);
                     this.whiteBall.userData.isSliding = true;

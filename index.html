@@ -2052,7 +2052,7 @@
 
                     this.cue.position.copy(cuePosition);
                     
-                    const lookTarget = whiteBallPos.clone();
+                    const lookTarget = whiteBallPos.clone().sub(direction.clone().multiplyScalar(1000));
                     lookTarget.y = cuePosition.y;
                     this.cue.lookAt(lookTarget);
                     
@@ -2114,7 +2114,7 @@
 
                 this.cue.position.copy(cuePosition);
                 
-                const lookTarget = whiteBallPos.clone();
+                const lookTarget = whiteBallPos.clone().sub(this.cueDirection.clone().multiplyScalar(1000));
                 lookTarget.y = cuePosition.y;
                 this.cue.lookAt(lookTarget);
                 
@@ -2488,13 +2488,12 @@
                 this.cue.position.add(movement);
                 this.shootingProgress += shootingSpeed * deltaTime;
 
-                const cueCenterToWhiteBall = new Vector3()
-                    .subVectors(whiteBallPos, this.cue.position);
-                const distanceFromCenter = cueCenterToWhiteBall.length();
+                const tipLocalOffset = new Vector3(0, 0, 0.0125);
+                const tipWorldPosition = tipLocalOffset.applyQuaternion(this.cue.quaternion).add(this.cue.position);
                 
-                const distanceFromTip = distanceFromCenter - (cueLength / 2);
+                const distanceToWhiteBall = tipWorldPosition.distanceTo(whiteBallPos);
 
-                if (distanceFromTip <= ballRadius + 0.005) {
+                if (distanceToWhiteBall <= ballRadius + 0.005) {
                     this.whiteBall.userData.velocity.copy(this.shotParams.velocity);
                     this.whiteBall.userData.angularVelocity.copy(this.shotParams.spin);
                     this.whiteBall.userData.isSliding = true;

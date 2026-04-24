@@ -1759,7 +1759,7 @@
 
                 const cueMesh = new THREE.Mesh(cueGeometry, cueMaterial);
                 cueMesh.rotation.x = Math.PI / 2;
-                cueMesh.position.z = cueLength / 2;
+                cueMesh.position.z = cueLength / 2 + 0.025;
                 cueMesh.castShadow = true;
                 cueMesh.receiveShadow = true;
                 cueGroup.add(cueMesh);
@@ -1776,7 +1776,7 @@
                 });
                 const tipMesh = new THREE.Mesh(tipGeometry, tipMaterial);
                 tipMesh.rotation.x = Math.PI / 2;
-                tipMesh.position.z = -0.0125;
+                tipMesh.position.z = 0.0125;
                 cueGroup.add(tipMesh);
 
                 const wrapGeometry = new THREE.CylinderGeometry(
@@ -1791,7 +1791,7 @@
                 });
                 const wrapMesh = new THREE.Mesh(wrapGeometry, wrapMaterial);
                 wrapMesh.rotation.x = Math.PI / 2;
-                wrapMesh.position.z = cueLength - 0.175;
+                wrapMesh.position.z = cueLength + 0.025 - 0.175;
                 cueGroup.add(wrapMesh);
 
                 this.cue = cueGroup;
@@ -2046,14 +2046,12 @@
 
                     const ballRadius = GameConfig.ball.radius;
                     const tipRadius = GameConfig.cue.tipRadius;
-                    const cueLength = GameConfig.cue.length;
-                    const gapDistance = 0.02;
+                    const gapDistance = 0.08;
                     
                     const tipToCenterDistance = ballRadius + tipRadius + gapDistance;
-                    const cueCenterOffset = tipToCenterDistance + cueLength / 2;
                     
                     const cuePosition = whiteBallPos.clone()
-                        .sub(direction.clone().multiplyScalar(cueCenterOffset));
+                        .sub(direction.clone().multiplyScalar(tipToCenterDistance));
                     cuePosition.y = whiteBallPos.y;
 
                     this.cue.position.copy(cuePosition);
@@ -2080,8 +2078,7 @@
             updateAimingLine(cuePosition, cueDirection, whiteBallPos) {
                 if (!this.aimingLine) return;
 
-                const tipLocalOffset = new Vector3(0, 0, -0.025);
-                const tipWorldPosition = tipLocalOffset.applyQuaternion(this.cue.quaternion).add(cuePosition);
+                const tipWorldPosition = cuePosition.clone();
 
                 const maxDistance = 3;
                 const endPos = whiteBallPos.clone().add(cueDirection.clone().multiplyScalar(maxDistance));
@@ -2116,12 +2113,10 @@
                 const whiteBallPos = this.whiteBall.position.clone();
                 const ballRadius = GameConfig.ball.radius;
                 const tipRadius = GameConfig.cue.tipRadius;
-                const cueLength = GameConfig.cue.length;
-                const gapDistance = 0.02;
+                const gapDistance = 0.08;
                 
                 const tipToCenterDistance = ballRadius + tipRadius + gapDistance;
-                const baseOffset = tipToCenterDistance + cueLength / 2;
-                const cueOffset = baseOffset + this.pullDistance;
+                const cueOffset = tipToCenterDistance + this.pullDistance;
                 const cuePosition = whiteBallPos.clone()
                     .sub(this.cueDirection.clone().multiplyScalar(cueOffset));
                 cuePosition.y = whiteBallPos.y;
@@ -2502,8 +2497,7 @@
                 this.cue.position.add(movement);
                 this.shootingProgress += shootingSpeed * deltaTime;
 
-                const tipLocalOffset = new Vector3(0, 0, -0.025);
-                const tipWorldPosition = tipLocalOffset.applyQuaternion(this.cue.quaternion).add(this.cue.position);
+                const tipWorldPosition = this.cue.position.clone();
                 
                 const distanceToWhiteBall = tipWorldPosition.distanceTo(whiteBallPos);
                 const contactDistance = ballRadius + tipRadius;
